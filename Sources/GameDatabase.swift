@@ -103,11 +103,23 @@ final class PipboyDatabase {
         }
     }
 
-    func apply(_ update: PipboyUpdate) -> [String] {
+    func apply(_ update: PipboyUpdate, includeEvents: Bool = false) -> [String] {
+        guard includeEvents else {
+            switch update {
+            case .data(let data):
+                for record in data.records { apply(record, includeEvent: false) }
+            case .localMap(let map):
+                localMap = map
+            default:
+                break
+            }
+            return []
+        }
+
         var events: [String] = []
         switch update {
         case .data(let data):
-            for record in data.records { events.append(contentsOf: apply(record)) }
+            for record in data.records { events.append(contentsOf: apply(record, includeEvent: true)) }
         case .localMap(let map):
             localMap = map
             events.append("Updated Local Map: \(map.width)x\(map.height)")
@@ -123,11 +135,11 @@ final class PipboyDatabase {
         return events
     }
 
-    private func apply(_ record: PipboyRecord) -> [String] {
+    private func apply(_ record: PipboyRecord, includeEvent: Bool) -> [String] {
         switch record {
         case .value(let id, let value):
-            let action = nodes[id] == nil ? "New" : "Updated"
-            let path = pathForNode(id) ?? "node\(id)"
+            let action = includeEvent ? (nodes[id] == nil ? "New" : "Updated") : ""
+            let path = includeEvent ? (pathForNode(id) ?? "node\(id)") : ""
             node(id).value = value
             let type: String
             let text: String
@@ -143,30 +155,32 @@ final class PipboyDatabase {
                 type = "string"
                 text = v.replacingOccurrences(of: "\n", with: "\\n").replacingOccurrences(of: "\r", with: "\\r")
             }
-            return ["\(action) Record(\(id)): \(path) => \(type)( \(text) )"]
+            return includeEvent ? ["\(action) Record(\(id)): \(path) => \(type)( \(text) )"] : []
         case .array(let id, let children):
-            let action = nodes[id] == nil ? "New" : "Updated"
-            let path = pathForNode(id) ?? "node\(id)"
+            let action = includeEvent ? (nodes[id] == nil ? "New" : "Updated") : ""
+            let path = includeEvent ? (pathForNode(id) ?? "node\(id)") : ""
             let n = node(id)
             n.arrayChildren = children
             n.value = nil
-            return ["\(action) Record(\(id)): \(path) => array( \(children.count) children )"]
+            return includeEvent ? ["\(action) Record(\(id)): \(path) => array( \(children.count) children )"] : []
         case .object(let id, let added, let removed):
             let n = node(id)
-            let path = pathForNode(id) ?? "node\(id)"
+            let path = includeEvent ? (pathForNode(id) ?? "node\(id)") : ""
             var events: [String] = []
             for childID in removed {
-                let removedPath = pathForNode(childID) ?? "node\(childID)"
-                events.append("Deleted Record(\(childID)): \(removedPath) => removed")
+                if includeEvent {
+                    let removedPath = pathForNode(childID) ?? "node\(childID)"
+                    events.append("Deleted Record(\(childID)): \(removedPath) => removed")
+                }
                 n.objectChildren = n.objectChildren.filter { $0.value != childID }
             }
             for item in added {
-                let action = nodes[item.nodeID] == nil ? "New" : "Updated"
+                let action = includeEvent ? (nodes[item.nodeID] == nil ? "New" : "Updated") : ""
                 n.objectChildren[item.key] = item.nodeID
-                events.append("\(action) Record(\(item.nodeID)): \(path).\(item.key) => object child")
+                if includeEvent { events.append("\(action) Record(\(item.nodeID)): \(path).\(item.key) => object child") }
             }
             n.value = nil
-            events.append("Updated Record(\(id)): \(path) => object( +\(added.count)/-\(removed.count) )")
+            if includeEvent { events.append("Updated Record(\(id)): \(path) => object( +\(added.count)/-\(removed.count) )") }
             return events
         }
     }
