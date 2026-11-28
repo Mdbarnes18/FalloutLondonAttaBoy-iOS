@@ -103,7 +103,7 @@ final class PipboyDatabase {
         }
     }
 
-    func apply(_ update: PipboyUpdate, includeEvents: Bool = false) -> [String] {
+    func apply(_ update: PipboyUpdate, includeEvents: Bool = true) -> [String] {
         guard includeEvents else {
             switch update {
             case .data(let data):
