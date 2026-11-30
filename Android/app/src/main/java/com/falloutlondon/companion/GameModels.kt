@@ -198,7 +198,7 @@ class MedicalController {
         if ((db.value(validPath) as? PipboyValue.Bool)?.value != true) return
         val objectId = asUInt(db.value(objectPath)) ?: return
         val handle = asUInt(db.objectValue(objectId, "handleid") ?: db.objectValue(objectId, "handleID")) ?: return
-        val stackNode = db.nodes[objectId]?.objectChildren?.get("stackid") ?: return
+        val stackNode = db.objectNodeId(objectId, "stackid") ?: return
         val stack = db.arrayChildren(stackNode).firstOrNull()?.let { asUInt(db.valueAtNode(it)) } ?: return
         val version = asUInt(db.value("inventory.version")) ?: return
         connection.sendRPC(0, listOf(handle, stack, version))

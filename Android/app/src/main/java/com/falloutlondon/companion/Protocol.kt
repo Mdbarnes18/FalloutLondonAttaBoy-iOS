@@ -333,10 +333,15 @@ object PipboyPacketDecoder {
         return nodes[id]?.objectChildren?.toMap() ?: emptyMap()
     }
 
-    fun objectValue(id: Long, key: String): PipboyValue? =
-        nodes[id]?.objectChildren?.get(key)?.let { nodes[it]?.value }
+    private fun childId(id: Long, key: String): Long? =
+        nodes[id]?.objectChildren?.entries
+            ?.firstOrNull { (childKey, _) -> childKey.equals(key, ignoreCase = true) }
+            ?.value
 
-    fun objectNodeId(id: Long, key: String): Long? = nodes[id]?.objectChildren?.get(key)
+    fun objectValue(id: Long, key: String): PipboyValue? =
+        childId(id, key)?.let { nodes[it]?.value }
+
+    fun objectNodeId(id: Long, key: String): Long? = childId(id, key)
     fun objectChildrenAtNode(id: Long): Map<String, Long> = nodes[id]?.objectChildren?.toMap() ?: emptyMap()
 
     fun valueAtNode(id: Long): PipboyValue? = nodes[id]?.value
@@ -377,14 +382,14 @@ object PipboyPacketDecoder {
             while (key.contains("[")) {
                 val open = key.indexOf('[')
                 val base = key.substring(0, open)
-                if (base.isNotEmpty()) current = nodes[current]?.objectChildren?.get(base) ?: return null
+                if (base.isNotEmpty()) current = childId(current, base) ?: return null
                 val close = key.indexOf(']', open)
                 if (close < 0) return null
                 val index = key.substring(open + 1, close).toIntOrNull() ?: return null
                 current = nodes[current]?.arrayChildren?.getOrNull(index) ?: return null
                 key = key.substring(close + 1)
             }
-            if (key.isNotEmpty()) current = nodes[current]?.objectChildren?.get(key) ?: return null
+            if (key.isNotEmpty()) current = childId(current, key) ?: return null
         }
         return current
     }
