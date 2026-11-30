@@ -7,9 +7,7 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
     <application>
-        <activity
-            android:name=".MainActivity"
-            android:screenOrientation="landscape">
+        <activity android:name=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />

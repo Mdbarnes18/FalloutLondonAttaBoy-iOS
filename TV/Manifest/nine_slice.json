@@ -1,0 +1,197 @@
+{
+  "note": "Insets in design pixels at the SVG/PNG master size. Scale them by (target size / design size) when drawing; the corner regions must not be stretched.",
+  "assets": {
+    "tv_panel_main": {
+      "designSize": [
+        1200,
+        700
+      ],
+      "insets": {
+        "left": 64,
+        "top": 64,
+        "right": 64,
+        "bottom": 64
+      }
+    },
+    "tv_panel_secondary": {
+      "designSize": [
+        600,
+        400
+      ],
+      "insets": {
+        "left": 48,
+        "top": 48,
+        "right": 48,
+        "bottom": 48
+      }
+    },
+    "tv_panel_wide": {
+      "designSize": [
+        1600,
+        300
+      ],
+      "insets": {
+        "left": 64,
+        "top": 56,
+        "right": 64,
+        "bottom": 56
+      }
+    },
+    "tv_navigation_rail": {
+      "designSize": [
+        240,
+        900
+      ],
+      "insets": {
+        "left": 40,
+        "top": 100,
+        "right": 40,
+        "bottom": 40
+      }
+    },
+    "tv_status_bar": {
+      "designSize": [
+        1600,
+        100
+      ],
+      "insets": {
+        "left": 40,
+        "top": 0,
+        "right": 40,
+        "bottom": 0
+      }
+    },
+    "tv_connection_panel": {
+      "designSize": [
+        800,
+        400
+      ],
+      "insets": {
+        "left": 48,
+        "top": 80,
+        "right": 48,
+        "bottom": 48
+      }
+    },
+    "tv_notification_panel": {
+      "designSize": [
+        900,
+        240
+      ],
+      "insets": {
+        "left": 64,
+        "top": 40,
+        "right": 24,
+        "bottom": 24
+      }
+    },
+    "tv_dialog_panel": {
+      "designSize": [
+        1000,
+        600
+      ],
+      "insets": {
+        "left": 64,
+        "top": 110,
+        "right": 64,
+        "bottom": 100
+      }
+    },
+    "tv_divider": {
+      "designSize": [
+        1600,
+        8
+      ],
+      "insets": {
+        "left": 48,
+        "top": 0,
+        "right": 48,
+        "bottom": 0
+      }
+    },
+    "tv_focus_button": {
+      "designSize": [
+        512,
+        128
+      ],
+      "insets": {
+        "left": 44,
+        "top": 44,
+        "right": 44,
+        "bottom": 44
+      }
+    },
+    "tv_focus_card": {
+      "designSize": [
+        512,
+        320
+      ],
+      "insets": {
+        "left": 60,
+        "top": 60,
+        "right": 60,
+        "bottom": 60
+      }
+    },
+    "tv_focus_navigation": {
+      "designSize": [
+        400,
+        100
+      ],
+      "insets": {
+        "left": 64,
+        "top": 36,
+        "right": 56,
+        "bottom": 36
+      }
+    },
+    "tv_focus_tab": {
+      "designSize": [
+        400,
+        100
+      ],
+      "insets": {
+        "left": 48,
+        "top": 48,
+        "right": 48,
+        "bottom": 0
+      }
+    },
+    "tv_focus_row": {
+      "designSize": [
+        1200,
+        96
+      ],
+      "insets": {
+        "left": 72,
+        "top": 36,
+        "right": 56,
+        "bottom": 36
+      }
+    },
+    "tv_control_disabled": {
+      "designSize": [
+        512,
+        128
+      ],
+      "insets": {
+        "left": 44,
+        "top": 44,
+        "right": 44,
+        "bottom": 44
+      }
+    },
+    "tv_control_pressed": {
+      "designSize": [
+        512,
+        128
+      ],
+      "insets": {
+        "left": 44,
+        "top": 44,
+        "right": 44,
+        "bottom": 44
+      }
+    }
+  }
+}
