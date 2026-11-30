@@ -154,9 +154,9 @@ class InventoryStore {
         2 -> InventoryCategory.WEAPONS
         4 -> InventoryCategory.APPAREL
         8 -> InventoryCategory.AID
-        512, 1024 -> InventoryCategory.JUNK
+        512, 640 -> InventoryCategory.MISC
+        1024 -> InventoryCategory.JUNK
         4096 -> InventoryCategory.AMMO
-        640 -> InventoryCategory.MISC
         else -> null
     }
 
