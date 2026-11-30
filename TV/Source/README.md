@@ -1,0 +1,1 @@
+Needs Python 3, numpy, Pillow, the approved icon at the path in `brand.py`, and the existing ATTA-Boy pack (for reused assets) at `EXIST` in `tv_raster.py`. Run `tv_build.py` stages (`static`, `bg1080`, `screens`, `4k N`) then `tv_finish.py`.

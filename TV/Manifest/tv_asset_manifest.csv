@@ -1,0 +1,195 @@
+Filename,Asset purpose,Width,Height,Format,Transparency,Intended screen,New or reused
+TV/Backgrounds/4K/tv_bg_commonwealth_3840x2160.png,"Commonwealth background, 3840x2160 master for 4K panels.",3840,2160,PNG,No (opaque),Same as the 1080p file,New
+TV/Backgrounds/4K/tv_bg_connection_3840x2160.png,"Connection background, 3840x2160 master for 4K panels.",3840,2160,PNG,No (opaque),Same as the 1080p file,New
+TV/Backgrounds/4K/tv_bg_london_3840x2160.png,"London background, 3840x2160 master for 4K panels.",3840,2160,PNG,No (opaque),Same as the 1080p file,New
+TV/Backgrounds/4K/tv_bg_settings_3840x2160.png,"Settings background, 3840x2160 master for 4K panels.",3840,2160,PNG,No (opaque),Same as the 1080p file,New
+TV/Backgrounds/4K/tv_bg_terminal_3840x2160.png,"Terminal background, 3840x2160 master for 4K panels.",3840,2160,PNG,No (opaque),Same as the 1080p file,New
+TV/Backgrounds/tv_bg_commonwealth.png,"Commonwealth background (restrained scanlines, low luminance for text contrast).",1920,1080,PNG,No (opaque),Fallout 4 Commonwealth theme,New
+TV/Backgrounds/tv_bg_connection.png,"Connection background (restrained scanlines, low luminance for text contrast).",1920,1080,PNG,No (opaque),Connection,New
+TV/Backgrounds/tv_bg_london.png,"London background (restrained scanlines, low luminance for text contrast).",1920,1080,PNG,No (opaque),Fallout: London theme,New
+TV/Backgrounds/tv_bg_settings.png,"Settings background (restrained scanlines, low luminance for text contrast).",1920,1080,PNG,No (opaque),Settings,New
+TV/Backgrounds/tv_bg_terminal.png,"Terminal background (restrained scanlines, low luminance for text contrast).",1920,1080,PNG,No (opaque),"Dashboard, Inventory, Data, Map, Radio, Help",New
+TV/Connection/tv_connection_discovery.png,"Searching the network; one PC found (bracketed), others dimmed. (PNG export at design size)",800,500,PNG,Yes (alpha used),Connection,New
+TV/Connection/tv_connection_discovery.svg,"Searching the network; one PC found (bracketed), others dimmed.",800,500,SVG,Yes (no background),Connection,New
+TV/Connection/tv_connection_error.png,Connection failed (octagon + X in amber; shape differs from success). (PNG export at design size),512,512,PNG,Yes (alpha used),Connection,New
+TV/Connection/tv_connection_error.svg,Connection failed (octagon + X in amber; shape differs from success).,512,512,SVG,Yes (no background),Connection,New
+TV/Connection/tv_connection_manual.png,Numeric-friendly manual IP entry: four octet blocks and an on-screen keypad (no digits drawn; the app renders them). (PNG export at design size),512,512,PNG,Yes (alpha used),Connection,New
+TV/Connection/tv_connection_manual.svg,Numeric-friendly manual IP entry: four octet blocks and an on-screen keypad (no digits drawn; the app renders them).,512,512,SVG,Yes (no background),Connection,New
+TV/Connection/tv_connection_pc.png,The PC running the game; this device connects to it. (PNG export at design size),800,500,PNG,Yes (alpha used),Connection,New
+TV/Connection/tv_connection_pc.svg,The PC running the game; this device connects to it.,800,500,SVG,Yes (no background),Connection,New
+TV/Connection/tv_connection_success.png,Connected. (PNG export at design size),512,512,PNG,Yes (alpha used),Connection,New
+TV/Connection/tv_connection_success.svg,Connected.,512,512,SVG,Yes (no background),Connection,New
+TV/Focus/tv_control_disabled.png,"Disabled control: dashed grey outline with diagonal hatching; no glow, no brackets. (PNG export at design size)",512,128,PNG,Yes (alpha used),All,New
+TV/Focus/tv_control_disabled.svg,"Disabled control: dashed grey outline with diagonal hatching; no glow, no brackets.",512,128,SVG,Yes (no background),All,New
+TV/Focus/tv_control_pressed.png,Pressed state: filled body with inset edge lines inside the focus ring. (PNG export at design size),512,128,PNG,Yes (alpha used),All,New
+TV/Focus/tv_control_pressed.svg,Pressed state: filled body with inset edge lines inside the focus ring.,512,128,SVG,Yes (no background),All,New
+TV/Focus/tv_focus_button.png,"Focus ring for buttons: triple-band outline + bright corner brackets (shape, not colour alone). (PNG export at design size)",512,128,PNG,Yes (alpha used),All,New
+TV/Focus/tv_focus_button.svg,"Focus ring for buttons: triple-band outline + bright corner brackets (shape, not colour alone).",512,128,SVG,Yes (no background),All,New
+TV/Focus/tv_focus_card.png,Focus ring for cards / tiles. (PNG export at design size),512,320,PNG,Yes (alpha used),"Dashboard, Inventory, Connection",New
+TV/Focus/tv_focus_card.svg,Focus ring for cards / tiles.,512,320,SVG,Yes (no background),"Dashboard, Inventory, Connection",New
+TV/Focus/tv_focus_marker.png,"Selected-item marker (diamond with check). Combine with a focus ring to show ""focused and selected"". (PNG export at design size)",64,64,PNG,Yes (alpha used),All,New
+TV/Focus/tv_focus_marker.svg,"Selected-item marker (diamond with check). Combine with a focus ring to show ""focused and selected"".",64,64,SVG,Yes (no background),All,New
+TV/Focus/tv_focus_navigation.png,Focus for navigation-rail items: left bar + chevron. (PNG export at design size),400,100,PNG,Yes (alpha used),"Connection, Settings, Help",New
+TV/Focus/tv_focus_navigation.svg,Focus for navigation-rail items: left bar + chevron.,400,100,SVG,Yes (no background),"Connection, Settings, Help",New
+TV/Focus/tv_focus_row.png,Focus for list rows: left arrow + brackets. (PNG export at design size),1200,96,PNG,Yes (alpha used),"Inventory, Data, Radio, Connection",New
+TV/Focus/tv_focus_row.svg,Focus for list rows: left arrow + brackets.,1200,96,SVG,Yes (no background),"Inventory, Data, Radio, Connection",New
+TV/Focus/tv_focus_tab.png,Focus for top tabs: outline plus thick underline bar. (PNG export at design size),400,100,PNG,Yes (alpha used),"Dashboard, Inventory, Data, Map, Radio",New
+TV/Focus/tv_focus_tab.svg,Focus for top tabs: outline plus thick underline bar.,400,100,SVG,Yes (no background),"Dashboard, Inventory, Data, Map, Radio",New
+TV/Launcher/android-res/drawable-xhdpi/tv_banner.png,"Android TV banner, xhdpi resource (android:banner). Opaque, includes the application name.",320,180,PNG,No (opaque),Launcher,New
+TV/Launcher/android-res/mipmap-xhdpi/tv_launcher_icon.png,"Android TV launcher icon, xhdpi resource (160x160).",160,160,PNG,Yes (alpha used),Launcher,New
+TV/Launcher/firetv_large_icon_512.png,Fire TV Appstore large icon (transparent). Scaled approved icon only.,512,512,PNG,Yes (alpha used),Store,New
+TV/Launcher/firetv_large_icon_512_opaque.png,"Same icon flattened on black, in case the Amazon portal rejects transparency (check the portal).",512,512,PNG,No (opaque),Store,New
+TV/Launcher/firetv_promo_1920x1080.png,Fire TV promotional artwork master (icon + logotype). Resize/crop to the portal sizes.,1920,1080,PNG,No (opaque),Store,New
+TV/Launcher/tv_banner_1280x720.png,Android TV banner master (icon + authentic logotype).,1280,720,PNG,No (opaque),Launcher,New
+TV/Launcher/tv_launcher_icon_512.png,"Android TV launcher icon master: the approved icon, scaled only. Transparent corners kept.",512,512,PNG,Yes (alpha used),Launcher,New
+TV/Launcher/tv_splash_1920x1080.png,"TV splash artwork: icon and logotype only, no loading text.",1920,1080,PNG,No (opaque),Splash,New
+TV/Launcher/tv_splash_3840x2160.png,"TV splash artwork, 4K master.",3840,2160,PNG,No (opaque),Splash,New
+TV/Manifest/nine_slice.json,Nine-slice insets for the TV panels and focus rings.,,,JSON,n/a,All,New
+TV/Panels/tv_connection_panel.png,Connection status panel: header strip plus a recessed status well. (PNG export at design size),800,400,PNG,Yes (alpha used),Connection,New
+TV/Panels/tv_connection_panel.svg,Connection status panel: header strip plus a recessed status well.,800,400,SVG,Yes (no background),Connection,New
+TV/Panels/tv_dialog_panel.png,"Dialog panel: header band, body, action footer (y 504). (PNG export at design size)",1000,600,PNG,Yes (alpha used),All,New
+TV/Panels/tv_dialog_panel.svg,"Dialog panel: header band, body, action footer (y 504).",1000,600,SVG,Yes (no background),All,New
+TV/Panels/tv_divider.png,Section divider. (PNG export at design size),1600,8,PNG,Yes (alpha used),All,New
+TV/Panels/tv_divider.svg,Section divider.,1600,8,SVG,Yes (no background),All,New
+TV/Panels/tv_navigation_rail.png,Vertical navigation rail; 100 px item slots (matches tv_focus_navigation). (PNG export at design size),240,900,PNG,Yes (alpha used),"Connection, Settings, Help",New
+TV/Panels/tv_navigation_rail.svg,Vertical navigation rail; 100 px item slots (matches tv_focus_navigation).,240,900,SVG,Yes (no background),"Connection, Settings, Help",New
+TV/Panels/tv_notification_panel.png,Notification toast with accent bar. (PNG export at design size),900,240,PNG,Yes (alpha used),All,New
+TV/Panels/tv_notification_panel.svg,Notification toast with accent bar.,900,240,SVG,Yes (no background),All,New
+TV/Panels/tv_panel_main.png,"Main content panel (lists, detail areas). (PNG export at design size)",1200,700,PNG,Yes (alpha used),All,New
+TV/Panels/tv_panel_main.svg,"Main content panel (lists, detail areas).",1200,700,SVG,Yes (no background),All,New
+TV/Panels/tv_panel_secondary.png,"Secondary content panel (side detail, sub-lists). (PNG export at design size)",600,400,PNG,Yes (alpha used),All,New
+TV/Panels/tv_panel_secondary.svg,"Secondary content panel (side detail, sub-lists).",600,400,SVG,Yes (no background),All,New
+TV/Panels/tv_panel_wide.png,"Wide information panel (summaries, banners, help rows). (PNG export at design size)",1600,300,PNG,Yes (alpha used),"Dashboard, Settings",New
+TV/Panels/tv_panel_wide.svg,"Wide information panel (summaries, banners, help rows).",1600,300,SVG,Yes (no background),"Dashboard, Settings",New
+TV/Panels/tv_status_bar.png,"Top status bar: title left, world/mode centre, connection right. (PNG export at design size)",1600,100,PNG,Yes (alpha used),All,New
+TV/Panels/tv_status_bar.svg,"Top status bar: title left, world/mode centre, connection right.",1600,100,SVG,Yes (no background),All,New
+TV/Previews/tv_assets_overview.png,Preview sheet of all new TV assets (built from the exported files).,2400,3862,PNG,No (opaque),n/a,New
+TV/Previews/tv_screens_overview.png,Contact sheet of the eight reference screens.,1920,2160,PNG,No (opaque),n/a,New
+TV/QA_REPORT.md,Verification log.,,,Markdown,n/a,n/a,New
+TV/README.md,Pack overview and asset guide.,,,Markdown,n/a,n/a,New
+TV/Remote/tv_remote_back.png,Back glyph. (PNG export at design size),128,128,PNG,Yes (alpha used),"Help, hint bars",New
+TV/Remote/tv_remote_back.svg,Back glyph.,128,128,SVG,Yes (no background),"Help, hint bars",New
+TV/Remote/tv_remote_dpad.png,D-pad glyph for help / control hints. (PNG export at design size),128,128,PNG,Yes (alpha used),"Help, hint bars",New
+TV/Remote/tv_remote_dpad.svg,D-pad glyph for help / control hints.,128,128,SVG,Yes (no background),"Help, hint bars",New
+TV/Remote/tv_remote_media.png,Play / Pause glyph. (PNG export at design size),128,128,PNG,Yes (alpha used),"Radio, Help",New
+TV/Remote/tv_remote_media.svg,Play / Pause glyph.,128,128,SVG,Yes (no background),"Radio, Help",New
+TV/Remote/tv_remote_menu.png,Menu / Options glyph. (PNG export at design size),128,128,PNG,Yes (alpha used),"Help, hint bars",New
+TV/Remote/tv_remote_menu.svg,Menu / Options glyph.,128,128,SVG,Yes (no background),"Help, hint bars",New
+TV/Remote/tv_remote_select.png,Select / OK glyph. (PNG export at design size),128,128,PNG,Yes (alpha used),"Help, hint bars",New
+TV/Remote/tv_remote_select.svg,Select / OK glyph.,128,128,SVG,Yes (no background),"Help, hint bars",New
+TV/Remote/tv_remote_voice.png,Voice input glyph. (PNG export at design size),128,128,PNG,Yes (alpha used),Help,New
+TV/Remote/tv_remote_voice.svg,Voice input glyph.,128,128,SVG,Yes (no background),Help,New
+TV/Screens/tv_screen_connection.png,"Reference composition (illustrative placeholder values, not game data). Not a flattened UI background: build the screen from the component assets.",1920,1080,PNG,No (opaque),Connection,New
+TV/Screens/tv_screen_dashboard.png,"Reference composition (illustrative placeholder values, not game data). Not a flattened UI background: build the screen from the component assets.",1920,1080,PNG,No (opaque),Dashboard,New
+TV/Screens/tv_screen_data.png,"Reference composition (illustrative placeholder values, not game data). Not a flattened UI background: build the screen from the component assets.",1920,1080,PNG,No (opaque),Data,New
+TV/Screens/tv_screen_help.png,"Reference composition (illustrative placeholder values, not game data). Not a flattened UI background: build the screen from the component assets.",1920,1080,PNG,No (opaque),Help,New
+TV/Screens/tv_screen_inventory.png,"Reference composition (illustrative placeholder values, not game data). Not a flattened UI background: build the screen from the component assets.",1920,1080,PNG,No (opaque),Inventory,New
+TV/Screens/tv_screen_map.png,"Reference composition (illustrative placeholder values, not game data). Not a flattened UI background: build the screen from the component assets.",1920,1080,PNG,No (opaque),Map,New
+TV/Screens/tv_screen_radio.png,"Reference composition (illustrative placeholder values, not game data). Not a flattened UI background: build the screen from the component assets.",1920,1080,PNG,No (opaque),Radio,New
+TV/Screens/tv_screen_settings.png,"Reference composition (illustrative placeholder values, not game data). Not a flattened UI background: build the screen from the component assets.",1920,1080,PNG,No (opaque),Settings,New
+TV/Source/README.md,How to regenerate.,,,Markdown,n/a,n/a,New
+TV/Source/brand.py,Generator source.,,,Python source,n/a,n/a,New
+TV/Source/geo.py,Generator source.,,,Python source,n/a,n/a,New
+TV/Source/palette.py,Generator source.,,,Python source,n/a,n/a,New
+TV/Source/svgr.py,Generator source.,,,Python source,n/a,n/a,New
+TV/Source/textures.py,Generator source.,,,Python source,n/a,n/a,New
+TV/Source/tv_build.py,Generator source.,,,Python source,n/a,n/a,New
+TV/Source/tv_def.py,Generator source.,,,Python source,n/a,n/a,New
+TV/Source/tv_finish.py,Generator source.,,,Python source,n/a,n/a,New
+TV/Source/tv_raster.py,Generator source.,,,Python source,n/a,n/a,New
+TV/Source/tv_screens.py,Generator source.,,,Python source,n/a,n/a,New
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Body/body_full_wounded.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Body status",128,128,SVG,Yes (no background),dashboard,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/button_disabled.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Buttons & tabs",96,40,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/button_normal.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Buttons & tabs",96,40,SVG,Yes (no background),"connection, dashboard, help, map, radio, settings",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/button_pressed.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Buttons & tabs",96,40,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/button_selected.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Buttons & tabs",96,40,SVG,Yes (no background),"radio, settings",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Categories/cat_aid.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Inventory categories",128,128,SVG,Yes (no background),inventory,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Categories/cat_ammo.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Inventory categories",128,128,SVG,Yes (no background),inventory,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Categories/cat_apparel.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Inventory categories",128,128,SVG,Yes (no background),inventory,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Categories/cat_drink.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Inventory categories",128,128,SVG,Yes (no background),inventory,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Categories/cat_food.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Inventory categories",128,128,SVG,Yes (no background),inventory,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Categories/cat_misc.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Inventory categories",128,128,SVG,Yes (no background),inventory,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Categories/cat_weapons.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Inventory categories",128,128,SVG,Yes (no background),inventory,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Connection/conn_connected.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Connection",24,24,SVG,Yes (no background),"connection, dashboard, data, help, inventory, map, radio, settings",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Connection/conn_connecting.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Connection",24,24,SVG,Yes (no background),connection,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Connection/conn_disconnected.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Connection",24,24,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Connection/conn_host_pc.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Connection",24,24,SVG,Yes (no background),connection,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/corner_commonwealth.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Panels, frames & dividers",64,64,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/corner_london.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Panels, frames & dividers",64,64,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Controls/ctl_back.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Controls",24,24,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Controls/ctl_check.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Controls",24,24,SVG,Yes (no background),data,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Controls/ctl_chevron_down.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Controls",24,24,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Controls/ctl_chevron_left.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Controls",24,24,SVG,Yes (no background),radio,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Controls/ctl_chevron_right.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Controls",24,24,SVG,Yes (no background),radio,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Controls/ctl_chevron_up.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Controls",24,24,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Controls/ctl_save.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Controls",24,24,SVG,Yes (no background),connection,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Controls/ctl_search.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Controls",24,24,SVG,Yes (no background),connection,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Controls/ctl_settings.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Controls",24,24,SVG,Yes (no background),"connection, help, settings",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Data/data_browser.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Data & diagnostics",24,24,SVG,Yes (no background),"data, settings",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/divider_commonwealth.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Panels, frames & dividers",256,20,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/divider_london.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Panels, frames & dividers",256,20,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/frame_screen_clean.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Panels, frames & dividers",256,192,SVG,Yes (no background),map,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/frame_screen_worn.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Panels, frames & dividers",256,192,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Body/ind_health_ok.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Body status",24,24,SVG,Yes (no background),settings,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Inventory/inv_condition.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Inventory properties",24,24,SVG,Yes (no background),inventory,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Inventory/inv_equipped.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Inventory properties",24,24,SVG,Yes (no background),inventory,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Inventory/inv_value.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Inventory properties",24,24,SVG,Yes (no background),inventory,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Inventory/inv_weight.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Inventory properties",24,24,SVG,Yes (no background),inventory,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Indicators/led_amber.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Indicators",24,24,SVG,Yes (no background),settings,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Indicators/led_green.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Indicators",24,24,SVG,Yes (no background),"connection, dashboard, data, help, inventory, map, radio, settings",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Indicators/led_off.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Indicators",24,24,SVG,Yes (no background),connection,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Body/limb_crippled.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Body status",24,24,SVG,Yes (no background),dashboard,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Body/limb_critical.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Body status",24,24,SVG,Yes (no background),dashboard,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Body/limb_damaged.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Body status",24,24,SVG,Yes (no background),dashboard,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Body/limb_ok.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Body status",24,24,SVG,Yes (no background),dashboard,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Body/limb_wounded.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Body status",24,24,SVG,Yes (no background),dashboard,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/World/map_compass.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). World & navigation",48,48,SVG,Yes (no background),map,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/World/map_custom.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). World & navigation",24,24,SVG,Yes (no background),map,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/World/map_location_browser.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). World & navigation",24,24,SVG,Yes (no background),map,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/World/map_player.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). World & navigation",24,24,SVG,Yes (no background),map,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/World/map_quest.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). World & navigation",24,24,SVG,Yes (no background),map,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/World/map_workshop.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). World & navigation",24,24,SVG,Yes (no background),map,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/World/map_zoom_in.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). World & navigation",24,24,SVG,Yes (no background),map,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/World/map_zoom_out.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). World & navigation",24,24,SVG,Yes (no background),map,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Medical/med_autodoc.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Medical systems",128,128,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Medical/med_doctors_bag.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Medical systems",128,128,SVG,Yes (no background),inventory,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Medical/med_radaway.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Medical systems",128,128,SVG,Yes (no background),"dashboard, inventory",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Medical/med_stimpak.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Medical systems",128,128,SVG,Yes (no background),"dashboard, inventory",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Navigation/nav_data.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Application shell / Navigation",24,24,SVG,Yes (no background),"dashboard, data, inventory, map, radio",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Navigation/nav_inventory.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Application shell / Navigation",24,24,SVG,Yes (no background),"dashboard, data, inventory, map, radio",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Navigation/nav_map.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Application shell / Navigation",24,24,SVG,Yes (no background),"dashboard, data, inventory, map, radio",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Navigation/nav_menu.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Application shell / Navigation",24,24,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Navigation/nav_radio.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Application shell / Navigation",24,24,SVG,Yes (no background),"dashboard, data, inventory, map, radio",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Navigation/nav_stat.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Application shell / Navigation",24,24,SVG,Yes (no background),"dashboard, data, inventory, map, radio",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/TEXTURES/Overlays/overlay_reticle_grid.png,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Textures",1024,1024,PNG,Yes (alpha used),map,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/panel_clean.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Panels, frames & dividers",128,128,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/panel_inset.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Panels, frames & dividers",128,128,SVG,Yes (no background),connection,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/panel_notification.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Panels, frames & dividers",128,64,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/panel_warning.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Panels, frames & dividers",128,128,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/progress_bar_fill.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Progress & scrollbars",128,16,SVG,Yes (no background),"dashboard, radio",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/progress_bar_track.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Progress & scrollbars",128,16,SVG,Yes (no background),"dashboard, radio",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Radio/radio_speaker.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Radio",24,24,SVG,Yes (no background),"radio, settings",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Radio/radio_station.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Radio",24,24,SVG,Yes (no background),radio,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Radio/radio_tuner.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Radio",24,24,SVG,Yes (no background),radio,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Radio/radio_wave.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Radio",24,24,SVG,Yes (no background),radio,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Indicators/sel_arrow.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Indicators",24,24,SVG,Yes (no background),data,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Indicators/sel_bracket.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Indicators",24,24,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Indicators/sel_dot.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Indicators",24,24,SVG,Yes (no background),"dashboard, data",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/selection_highlight.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Buttons & tabs",96,32,SVG,Yes (no background),inventory,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Stats/stat_action_points.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Player statistics",48,48,SVG,Yes (no background),dashboard,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Stats/stat_active_effects.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Player statistics",48,48,SVG,Yes (no background),dashboard,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Stats/stat_carry_weight.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Player statistics",48,48,SVG,Yes (no background),dashboard,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Stats/stat_experience.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Player statistics",48,48,SVG,Yes (no background),dashboard,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Stats/stat_health.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Player statistics",48,48,SVG,Yes (no background),dashboard,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Stats/stat_level.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Player statistics",48,48,SVG,Yes (no background),dashboard,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Stats/stat_radiation.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Player statistics",48,48,SVG,Yes (no background),dashboard,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Status/status_error.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Status & diagnostics",24,24,SVG,Yes (no background),Any (available for reuse),Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Status/status_info.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Status & diagnostics",24,24,SVG,Yes (no background),"connection, help, settings",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Status/status_ok.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Status & diagnostics",24,24,SVG,Yes (no background),"data, settings",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Status/status_warning.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Status & diagnostics",24,24,SVG,Yes (no background),settings,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/tab_active.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Buttons & tabs",96,36,SVG,Yes (no background),"dashboard, data, inventory, map, radio",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/tab_inactive.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Buttons & tabs",96,36,SVG,Yes (no background),"dashboard, data, inventory, map, radio",Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/toggle_off.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Toggles & mechanical controls",48,24,SVG,Yes (no background),settings,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/UI/toggle_on.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Toggles & mechanical controls",48,24,SVG,Yes (no background),settings,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Data/tree_branch.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). Data & diagnostics",24,24,SVG,Yes (no background),data,Reused
+ATTA-Boy-Complete-Asset-Pack/SHARED/SVG/Identity/world_london.svg,"Existing ATTA-Boy asset reused by the TV UI (referenced, not copied). World identity",48,48,SVG,Yes (no background),"connection, dashboard, data, help, inventory, map, radio, settings",Reused
