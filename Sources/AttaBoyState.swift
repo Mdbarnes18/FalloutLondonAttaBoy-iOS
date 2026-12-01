@@ -578,9 +578,9 @@ final class AttaBoyState: ObservableObject {
         case 2: return .weapons
         case 4: return .apparel
         case 8: return .aid
-        case 512, 1024: return .junk
+        case 512, 640: return .misc
+        case 1024: return .junk
         case 4096: return .ammo
-        case 640: return .misc
         default: return nil
         }
     }
