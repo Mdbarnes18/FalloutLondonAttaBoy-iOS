@@ -160,6 +160,44 @@ class ProtocolContractTest {
         assertFalse(MedicalController().autoStimpakEnabled)
     }
 
+
+    @Test fun resolvesLiveGameObjectKeysWithoutCaseSensitivity() {
+        val database = PipboyDatabase()
+        database.apply(PipboyUpdate.Data(listOf(
+            PipboyRecord.Object(0L, listOf("PlayerInfo" to 10L), emptyList()),
+            PipboyRecord.Object(10L, listOf("CurrHP" to 11L, "MaxHP" to 12L), emptyList()),
+            PipboyRecord.Value(11L, PipboyValue.Float32(104.56059f)),
+            PipboyRecord.Value(12L, PipboyValue.Float32(109.0f))
+        )))
+        val player = PlayerState.from(database, PlayerState())
+        assertEquals(104.56059, player.hp, 0.0001)
+        assertEquals(109.0, player.maxHp, 0.0001)
+        assertEquals(PipboyValue.Float32(104.56059f), database.objectValue(10L, "currhp"))
+    }
+
+    @Test fun falloutLondonInventoryFilterFlagsMatchLiveExport() {
+        val database = PipboyDatabase()
+        database.apply(PipboyUpdate.Data(listOf(
+            PipboyRecord.Object(0L, listOf("Inventory" to 1L), emptyList()),
+            PipboyRecord.Object(1L, listOf("35" to 2L), emptyList()),
+            PipboyRecord.Array(2L, listOf(3L, 7L, 11L)),
+            PipboyRecord.Object(3L, listOf("Text" to 4L, "filterFlag" to 5L), emptyList()),
+            PipboyRecord.Value(4L, PipboyValue.StringValue("Bobby Pin")),
+            PipboyRecord.Value(5L, PipboyValue.UInt32(512L)),
+            PipboyRecord.Object(7L, listOf("Text" to 8L, "filterFlag" to 9L), emptyList()),
+            PipboyRecord.Value(8L, PipboyValue.StringValue("Soap")),
+            PipboyRecord.Value(9L, PipboyValue.UInt32(1024L)),
+            PipboyRecord.Object(11L, listOf("Text" to 12L, "filterFlag" to 13L), emptyList()),
+            PipboyRecord.Value(12L, PipboyValue.StringValue("Note")),
+            PipboyRecord.Value(13L, PipboyValue.UInt32(640L))
+        )))
+        val inventory = InventoryStore()
+        inventory.refresh(database)
+        assertEquals(InventoryCategory.MISC, inventory.items.single { it.name == "Bobby Pin" }.category)
+        assertEquals(InventoryCategory.JUNK, inventory.items.single { it.name == "Soap" }.category)
+        assertEquals(InventoryCategory.MISC, inventory.items.single { it.name == "Note" }.category)
+    }
+
     private fun u16(value: Int) = byteArrayOf(value.toByte(), (value shr 8).toByte())
     private fun u32(value: Long) = byteArrayOf(value.toByte(), (value shr 8).toByte(), (value shr 16).toByte(), (value shr 24).toByte())
 }

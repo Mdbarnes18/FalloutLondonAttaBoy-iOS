@@ -11,8 +11,24 @@ android {
         targetSdk = 37
         versionCode = 146
         versionName = file("../../VERSION").readText().trim()
+        buildConfigField("boolean", "IS_TV", "false")
     }
-    buildFeatures { compose = true }
+    flavorDimensions += "device"
+    productFlavors {
+        create("mobile") {
+            dimension = "device"
+        }
+        create("tv") {
+            dimension = "device"
+            applicationIdSuffix = ".tv"
+            minSdk = 23
+            buildConfigField("boolean", "IS_TV", "true")
+        }
+    }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     sourceSets["main"].res.srcDirs("$buildDir/generated/lockedIcon/res")
     tasks.register<Copy>("copyLockedAppIcon") {

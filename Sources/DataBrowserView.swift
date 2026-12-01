@@ -100,20 +100,22 @@ struct DataBrowserView: View {
                             Text(state.databaseEntries.isEmpty ? "WAITING FOR GAME DATA" : "NO MATCHING VALUES")
                                 .font(.system(size: 9, design: .monospaced)).foregroundStyle(PipTheme.muted)
                         }
-                        ForEach(filteredEntries) { entry in
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(entry.path)
-                                    .font(.system(size: 8, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(PipTheme.amber)
-                                    .textSelection(.enabled)
-                                Text(entry.value)
-                                    .font(.system(size: 9, design: .monospaced))
-                                    .foregroundStyle(PipTheme.pale)
-                                    .textSelection(.enabled)
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(filteredEntries) { entry in
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(entry.path)
+                                        .font(.system(size: 8, weight: .bold, design: .monospaced))
+                                        .foregroundStyle(PipTheme.amber)
+                                        .textSelection(.enabled)
+                                    Text(entry.value)
+                                        .font(.system(size: 9, design: .monospaced))
+                                        .foregroundStyle(PipTheme.pale)
+                                        .textSelection(.enabled)
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 5)
+                                Rectangle().fill(PipTheme.amberDim.opacity(0.18)).frame(height: 1)
                             }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 5)
-                            Rectangle().fill(PipTheme.amberDim.opacity(0.18)).frame(height: 1)
                         }
                     }
                 }

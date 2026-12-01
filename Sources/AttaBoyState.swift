@@ -445,7 +445,7 @@ final class AttaBoyState: ObservableObject {
             break
         }
 
-        let events = database.apply(update)
+        let events = database.apply(update, includeEvents: dataUpdateLoggerEnabled)
         if dataUpdateLoggerEnabled {
             events.forEach(appendDataUpdateLog)
         }

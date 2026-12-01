@@ -2,7 +2,7 @@ name: Build Fallout London Companion Android
 
 on:
   push:
-    branches: [main]
+    branches: [dev, main]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -29,13 +29,28 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "9.6.0"
-      - name: Build debug APK
-        run: gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon
-      - name: Name APK
-        run: mv app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/Fallout London Companion.apk"
-      - name: Upload Android APK
+      - name: Test and build mobile + TV variants
+        run: |
+          gradle :app:testMobileDebugUnitTest :app:testTvDebugUnitTest \
+            :app:assembleMobileDebug :app:assembleTvDebug --no-daemon
+      - name: Name mobile APK
+        run: |
+          mkdir -p dist
+          cp "app/build/outputs/apk/mobile/debug/app-mobile-debug.apk" \
+            "dist/Fallout-London-Companion-Android-Mobile.apk"
+      - name: Name TV APK
+        run: |
+          cp "app/build/outputs/apk/tv/debug/app-tv-debug.apk" \
+            "dist/ATTA-Boy-Android-TV-Fire-TV.apk"
+      - name: Upload mobile APK
         uses: actions/upload-artifact@v4
         with:
-          name: Fallout-London-Companion-android-apk
-          path: Android/app/build/outputs/apk/debug/Fallout London Companion.apk
+          name: Fallout-London-Companion-android-mobile-apk
+          path: Android/dist/Fallout-London-Companion-Android-Mobile.apk
+          if-no-files-found: error
+      - name: Upload TV APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ATTA-Boy-android-tv-fire-tv-apk
+          path: Android/dist/ATTA-Boy-Android-TV-Fire-TV.apk
           if-no-files-found: error

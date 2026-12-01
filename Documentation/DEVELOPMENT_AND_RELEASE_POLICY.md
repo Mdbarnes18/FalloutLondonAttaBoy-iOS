@@ -16,7 +16,7 @@ A build is complete only when all of the following are true:
 4. Windows tests and installer/portable packaging pass.
 5. Linux tests and DEB/RPM/AppImage/Flatpak packaging pass.
 6. Required assets are present in the built platform packages and resource lookups are validated.
-7. The release is published with all eight installable packages, SHA-256 checksums, a detailed versioned changelog, and a build-provenance JSON manifest.
+7. The release is published with all nine installable packages, SHA-256 checksums, a detailed versioned changelog, and a build-provenance JSON manifest.
 8. Release notes clearly identify unsigned/debug packages and disclose live-game verification limitations.
 
 A partial platform build is a CI artifact, not a complete coordinated release.
@@ -28,7 +28,7 @@ Every complete release must include:
 - iOS unsigned IPA
 - Android APK
 - Windows MSI installer
-- Windows portable EXE
+- Windows portable EXE\n- Windows portable ZIP archive
 - Linux AppImage
 - Linux DEB
 - Linux RPM
@@ -37,7 +37,7 @@ Every complete release must include:
 - Versioned Markdown changelog with direct download links and detailed changes
 - JSON build manifest containing source commit, platform workflow run IDs, package sizes, and SHA-256 digests
 
-Do not overwrite an existing release tag. If the release pipeline detects a version/tag collision, stop and require a new version.
+Use sequential release versions in `MAJOR.MINOR` format with a two-digit minor component: `1.03`, `1.04`, `1.05`, and so on. Every coordinated release must be exactly one increment above the latest published release. The release workflow validates this before packaging. Never overwrite an existing tag; a version collision or skipped/repeated version must fail the workflow.
 
 ## Visual integration standard
 
@@ -55,7 +55,7 @@ Keep the supplied original app icon and established ATTA-Boy branding unchanged.
 
 ## Branch and review discipline
 
-- Integrate substantial work through a focused pull request.
+- `dev` is the active development and coordinated-release branch. All four platform workflows validate both `dev` and `main`; coordinated releases are assembled after all four builds pass for the same commit.\n- Keep `main` stable; promote tested, release-ready `dev` work to `main` only through an intentional integration/release step.\n- Integrate substantial work through a focused pull request targeting `dev`.
 - Preserve source asset packs and their manifest/provenance.
 - Keep broad cross-platform changes reviewable and avoid direct-to-main changes.
 - Do not merge a draft PR or declare a complete build until the acceptance gates above are satisfied.
