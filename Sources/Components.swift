@@ -29,15 +29,34 @@ struct ScreenHeader: View {
 struct PipPanel<Content: View>: View {
     let title: String
     @ViewBuilder var content: Content
+    @State private var isExpanded = true
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(title).font(.system(size: 11, weight: .bold, design: .monospaced)).tracking(1.5)
-                Spacer()
-                Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+        VStack(alignment: .leading, spacing: isExpanded ? 12 : 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isExpanded.toggle()
+                }
+                AttaBoyAudio.shared.play("menu_navigate")
+            } label: {
+                HStack {
+                    Text(title).font(.system(size: 11, weight: .bold, design: .monospaced)).tracking(1.5)
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 9, weight: .bold))
+                        .rotationEffect(.degrees(isExpanded ? 0 : -90))
+                }
+                .foregroundStyle(PipTheme.amberDim)
+                .contentShape(Rectangle())
             }
-            .foregroundStyle(PipTheme.amberDim)
-            content
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(title), \(isExpanded ? "expanded" : "collapsed")")
+            .accessibilityHint("Double-tap to \(isExpanded ? "collapse" : "expand") this section")
+
+            if isExpanded {
+                content
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
         }
         .padding(14)
         .background(PipTheme.panel, in: RoundedRectangle(cornerRadius: 7))
