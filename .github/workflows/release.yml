@@ -151,9 +151,10 @@ jobs:
           LINUX_RUN: ${{ steps.builds.outputs.linux_run }}
         run: |
           set -euo pipefail
-          mkdir -p release/ios release/android release/windows release/linux
+          mkdir -p release/ios release/android/mobile release/android/tv release/windows release/linux
           gh run download "$IOS_RUN" --repo "$REPO" --name Fallout-London-Companion-ipa --dir release/ios
-          gh run download "$ANDROID_RUN" --repo "$REPO" --name Fallout-London-Companion-android-apk --dir release/android
+          gh run download "$ANDROID_RUN" --repo "$REPO" --name Fallout-London-Companion-android-mobile-apk --dir release/android/mobile
+          gh run download "$ANDROID_RUN" --repo "$REPO" --name ATTA-Boy-android-tv-fire-tv-apk --dir release/android/tv
           gh run download "$WINDOWS_RUN" --repo "$REPO" --name Fallout-London-Companion-windows --dir release/windows
           gh run download "$LINUX_RUN" --repo "$REPO" --name Fallout-London-Companion-linux --dir release/linux
 
@@ -175,7 +176,8 @@ jobs:
             test -s "release/$destination"
           }
           pick release/ios '*.ipa' "Fallout-London-Companion-$VERSION-iOS-unsigned.ipa"
-          pick release/android '*.apk' "Fallout-London-Companion-$VERSION-Android.apk"
+          pick release/android/mobile '*.apk' "Fallout-London-Companion-$VERSION-Android-Mobile.apk"
+          pick release/android/tv '*.apk' "Fallout-London-Companion-$VERSION-Android-TV-Fire-TV.apk"
           pick release/windows '*.msi' "Fallout-London-Companion-$VERSION-Windows-Installer.msi"
           pick release/windows '*.exe' "Fallout-London-Companion-$VERSION-Windows-Portable.exe"
           pick release/windows '*.zip' "Fallout-London-Companion-$VERSION-Windows-Portable.zip"
@@ -184,7 +186,7 @@ jobs:
           pick release/linux '*.rpm' "Fallout-London-Companion-$VERSION-Linux-x86_64.rpm"
           pick release/linux '*.flatpak' "Fallout-London-Companion-$VERSION-Linux.flatpak"
           (cd release && sha256sum Fallout-London-Companion-"$VERSION"-* > "SHA256SUMS-$VERSION.txt")
-          test "$(find release -maxdepth 1 -type f | wc -l)" -eq 10
+          test "$(find release -maxdepth 1 -type f | wc -l)" -eq 11
 
       - name: Generate versioned release notes and build manifest
         if: steps.builds.outputs.release_ready == 'true'
@@ -236,8 +238,8 @@ jobs:
 
           packages = sorted(p for p in release_dir.iterdir()
                             if p.is_file() and p.name.startswith(f"Fallout-London-Companion-{version}-"))
-          if len(packages) != 9:
-              raise SystemExit(f"Expected 9 installable packages, found {len(packages)}.")
+          if len(packages) != 10:
+              raise SystemExit(f"Expected 10 installable packages, found {len(packages)}.")
           checksum_file = release_dir / f"SHA256SUMS-{version}.txt"
           if not checksum_file.is_file():
               raise SystemExit("SHA256SUMS file is missing.")
@@ -257,6 +259,10 @@ jobs:
           manifest_packages = []
           for path in packages:
               platform, note = labels.get(path.suffix, ("Package", "Installable build."))
+              if path.name.endswith("-Android-TV-Fire-TV.apk"):
+                  platform, note = ("Android TV / Fire TV", "TV-flavor debug APK for remote-based TV devices.")
+              elif path.name.endswith("-Android-Mobile.apk"):
+                  platform, note = ("Android", "Mobile-flavor debug APK for sideloading/testing.")
               digest = hashlib.sha256(path.read_bytes()).hexdigest()
               table.append(f"| {platform} | [{path.name}](https://github.com/{repo}/releases/download/{version}/{path.name}) | {note} |")
               manifest_packages.append({"file": path.name, "size_bytes": path.stat().st_size,
@@ -278,7 +284,7 @@ jobs:
 
           {table_text}
 
-          [SHA-256 checksums](https://github.com/{repo}/releases/download/{version}/{checksum_file.name}) are provided for all nine packages.
+          [SHA-256 checksums](https://github.com/{repo}/releases/download/{version}/{checksum_file.name}) are provided for all ten packages.
 
           ## Installation notes
 
