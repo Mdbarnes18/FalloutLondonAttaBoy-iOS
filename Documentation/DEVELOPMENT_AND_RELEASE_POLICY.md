@@ -37,7 +37,7 @@ Every complete release must include:
 - Versioned Markdown changelog with direct download links and detailed changes
 - JSON build manifest containing source commit, platform workflow run IDs, package sizes, and SHA-256 digests
 
-Use sequential release versions in `MAJOR.MINOR` format with a two-digit minor component: `1.03`, `1.04`, `1.05`, and so on. Every coordinated release must be exactly one increment above the latest published release. The release workflow validates this before packaging. Never overwrite an existing tag; a version collision or skipped/repeated version must fail the workflow.
+Use sequential release versions in `MAJOR.MINOR` format with a two-digit minimum minor component: `1.09`, `1.10`, `1.11`, and so on. The root `VERSION` file contains the next version to build. After all four platform workflows pass for the same `dev` commit, the release workflow validates the immediate successor, requires the cross-platform parity audit to be `READY`, and publishes the coordinated package set. It then archives the released `Unreleased` changelog section and automatically advances `VERSION` to the next number using a bot commit that does not trigger another build. Developers do not manually bump the version. The release workflow is triggered once per push to `dev` (not once per platform workflow completion) and serializes release jobs to prevent duplicate tags. Never overwrite an existing tag; a version collision or skipped/repeated version must fail the workflow.
 
 ## Visual integration standard
 
