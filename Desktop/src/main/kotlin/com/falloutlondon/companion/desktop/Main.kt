@@ -39,7 +39,7 @@ import java.util.prefs.Preferences
 import kotlinx.coroutines.launch
 private val prefs = Preferences.userRoot().node("fallout-london-companion")
 
-private val Phosphor = Color(0xFF00FF44)
+private val Phosphor = Color(0xFFFFB03D)
 private val ScreenBlack = Color(0xFF020A04)
 
 @Composable
@@ -200,6 +200,7 @@ fun FalloutLondonApp() {
                         }
                         MainTab.MAP -> MapScreen(db, connection, scope, selectedGame)
                         MainTab.RADIO -> RadioPanel(db, connection, scope)
+                        MainTab.QUESTS -> QuestScreen(db, connection, scope, demoMode)
                     }
                 }
 
@@ -624,7 +625,6 @@ fun DataScreen(db: PipboyDatabase, connection: PipboyConnection, scope: kotlinx.
     val export = db.exportText(selectedGame, if (demoMode) "DEMO / CACHED" else "LIVE SESSION")
     val loggerExport = db.updateLog.joinToString("\n")
     Column(Modifier.fillMaxSize().padding(2.dp)) {
-        QuestPanel(db, connection, scope)
         DataSummarySection(db, "NOTES", "notes"); DataSummarySection(db, "STATISTICS", "stats")
         DataSummarySection(db, "WORKSHOP", "workshop"); DataSummarySection(db, "MISC", "misc")
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -798,7 +798,18 @@ fun DataSummarySection(db: PipboyDatabase, title: String, path: String) {
 }
 
 @Composable
-fun QuestPanel(db: PipboyDatabase, connection: PipboyConnection, scope: kotlinx.coroutines.CoroutineScope) {
+fun QuestScreen(db: PipboyDatabase, connection: PipboyConnection, scope: kotlinx.coroutines.CoroutineScope, demoMode: Boolean) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(8.dp)) {
+        Text("QUESTS", color = Phosphor, fontFamily = FontFamily.Monospace, fontSize = 22.sp)
+        Text(if (demoMode) "DEMO / CACHED QUEST DATA · LIVE ACTIONS DISABLED" else "ACTIVE AND AVAILABLE QUESTS",
+            color = Phosphor.copy(alpha = .65f), fontFamily = FontFamily.Monospace, fontSize = 8.sp)
+        Spacer(Modifier.height(8.dp))
+        QuestPanel(db, connection, scope, demoMode)
+    }
+}
+
+@Composable
+fun QuestPanel(db: PipboyDatabase, connection: PipboyConnection, scope: kotlinx.coroutines.CoroutineScope, demoMode: Boolean) {
     val questNode = db.nodeId("quests")
     val questIds = questNode?.let { db.arrayChildren(it) }.orEmpty()
     Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
@@ -818,7 +829,7 @@ fun QuestPanel(db: PipboyDatabase, connection: PipboyConnection, scope: kotlinx.
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).border(1.dp, Phosphor.copy(alpha = if (active) .5f else .2f)).padding(7.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (active) "ACTIVE" else "SET", color = Phosphor, fontFamily = FontFamily.Monospace, fontSize = 8.sp,
-                        modifier = Modifier.clickable { scope.launch { connection.sendRPC(5, listOf(form, instance, type)) } }.padding(end = 7.dp))
+                        modifier = if (demoMode) Modifier.padding(end = 7.dp) else Modifier.clickable { scope.launch { connection.sendRPC(5, listOf(form, instance, type)) } }.padding(end = 7.dp))
                     Text(name, color = Phosphor, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
                     Spacer(Modifier.weight(1f))
                     if (!enabled) Text("DISABLED", color = Phosphor.copy(alpha = .5f), fontFamily = FontFamily.Monospace, fontSize = 7.sp)
