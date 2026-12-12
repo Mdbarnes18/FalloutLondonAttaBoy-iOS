@@ -60,9 +60,8 @@ struct MapCoordinateTransform {
         let v = (y - northWestWorld.y) / worldHeight
         let imageX = northWestImage.x + u * (northEastImage.x - northWestImage.x)
         let imageY = northWestImage.y + v * (southWestImage.y - northWestImage.y)
-        return CGPoint(
-            x: min(max(imageX / imageWidth, 0), 1),
-            y: min(max(imageY / imageHeight, 0), 1)
-        )
+        // Do not clamp: satellite profile anchors intentionally extend beyond
+        // the image edge, and clamping would distort their affine calibration.
+        return CGPoint(x: imageX / imageWidth, y: imageY / imageHeight)
     }
 }
