@@ -18,6 +18,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusGroup
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import org.jetbrains.skia.Data
@@ -205,17 +207,37 @@ fun FalloutLondonApp() {
                 }
 
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 10.dp),
+                    Modifier.fillMaxWidth().padding(top = 10.dp).focusGroup(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     MainTab.entries.forEach { tab ->
-                        Text(
-                            text = tab.label,
-                            modifier = Modifier.weight(1f).clickable { DesktopAudio.play("menu_navigate"); showingSettings = false; selectedTab = tab },
-                            color = if (selectedTab == tab) Phosphor else Color.Gray,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 12.sp
-                        )
+                        var focused by remember { mutableStateOf(false) }
+                        val iconName = when (tab) {
+                            MainTab.STAT -> "nav_stat"
+                            MainTab.MAP -> "nav_map"
+                            MainTab.INV -> "nav_inventory"
+                            MainTab.RADIO -> "nav_radio"
+                            MainTab.QUESTS -> "map_quest"
+                            MainTab.DATA -> "nav_data"
+                        }
+                        Column(
+                            Modifier.weight(1f)
+                                .onFocusChanged { focused = it.isFocused }
+                                .background(if (selectedTab == tab || focused) Phosphor.copy(alpha = 0.12f) else Color.Transparent, RoundedCornerShape(6.dp))
+                                .border(1.dp, if (focused) Phosphor else Phosphor.copy(alpha = if (selectedTab == tab) 0.55f else 0.16f), RoundedCornerShape(6.dp))
+                                .clickable { DesktopAudio.play("menu_navigate"); showingSettings = false; selectedTab = tab }
+                                .padding(vertical = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            DesktopAssetImage(iconName, Modifier.size(18.dp))
+                            Text(
+                                text = tab.label,
+                                color = if (selectedTab == tab || focused) Phosphor else Color.Gray,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 8.sp
+                            )
+                        }
                     }
                 }
 
@@ -353,9 +375,10 @@ private fun DesktopAssetImage(name: String, modifier: Modifier = Modifier) {
     val platformFolder = if (System.getProperty("os.name", "").lowercase().contains("win")) "windows" else "linux"
     val bitmap = remember(name, platformFolder) {
         runCatching {
-            val stream = Thread.currentThread().contextClassLoader
-                .getResourceAsStream("assets/atta-boy/$platformFolder/pack_$name.svg")
-                ?: Thread.currentThread().contextClassLoader.getResourceAsStream("assets/atta-boy/$platformFolder/$name.svg")
+            val loader = Thread.currentThread().contextClassLoader
+            val stream = loader.getResourceAsStream("assets/atta-boy/$platformFolder/pack_$name.svg")
+                ?: loader.getResourceAsStream("assets/atta-boy/$platformFolder/$name.svg")
+                ?: loader.getResourceAsStream("assets/atta-boy/shared/$name.svg")
                 ?: return@runCatching null
             val bytes = stream.use { it.readBytes() }
             val svg = SVGDOM(Data.makeFromBytes(bytes))
