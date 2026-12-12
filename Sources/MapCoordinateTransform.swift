@@ -1,8 +1,8 @@
 import CoreGraphics
 
-/// Converts Pip-Boy world coordinates into normalized coordinates on the
-/// PyPipboyApp 4K global map. Carda's London map replaces that same texture,
-/// so it uses the same map-space anchor points.
+/// Converts Pip-Boy world coordinates into pixel-aligned coordinates on a
+/// bundled global map texture. Image anchors are profile-specific; world
+/// anchors are shared by the Fallout 4/Commonwealth global-map coordinate space.
 struct MapCoordinateTransform {
     struct WorldPoint {
         let x: Double
@@ -23,10 +23,14 @@ struct MapCoordinateTransform {
     let imageWidth: Double
     let imageHeight: Double
 
+    static let falloutNorthWest = WorldPoint(x: -135_168, y: 102_400)
+    static let falloutNorthEast = WorldPoint(x: 114_688, y: 102_400)
+    static let falloutSouthWest = WorldPoint(x: -135_168, y: -147_456)
+
     static let falloutGlobal = MapCoordinateTransform(
-        northWestWorld: .init(x: -135_168, y: 102_400),
-        northEastWorld: .init(x: 114_688, y: 102_400),
-        southWestWorld: .init(x: -135_168, y: -147_456),
+        northWestWorld: falloutNorthWest,
+        northEastWorld: falloutNorthEast,
+        southWestWorld: falloutSouthWest,
         northWestImage: .init(x: 138, y: 138),
         northEastImage: .init(x: 3_958, y: 138),
         southWestImage: .init(x: 138, y: 3_958),
@@ -49,9 +53,8 @@ struct MapCoordinateTransform {
         let worldHeight = southWestWorld.y - northWestWorld.y
         guard worldWidth.isFinite, worldHeight.isFinite,
               abs(worldWidth) > .ulpOfOne, abs(worldHeight) > .ulpOfOne,
-              x.isFinite, y.isFinite else {
-            return .zero
-        }
+              imageWidth > 0, imageHeight > 0,
+              x.isFinite, y.isFinite else { return .zero }
 
         let u = (x - northWestWorld.x) / worldWidth
         let v = (y - northWestWorld.y) / worldHeight
