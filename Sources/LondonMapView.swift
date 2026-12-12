@@ -11,24 +11,7 @@ struct LondonMapView: View {
     }
 
     private var worldBounds: (minX: Double, maxX: Double, minY: Double, maxY: Double)? {
-        var coordinates = plottedLocations.map { ($0.x, $0.y) }
-        if let player = state.playerPosition {
-            coordinates.append((player.x, player.y))
-        }
-        guard !coordinates.isEmpty else { return nil }
-
-        let minX = coordinates.map { $0.0 }.min() ?? 0
-        let maxX = coordinates.map(\.0).max() ?? 0
-        let minY = coordinates.map { $0.1 }.min() ?? 0
-        let maxY = coordinates.map(\.1).max() ?? 0
-        let spanX = max(maxX - minX, 100)
-        let spanY = max(maxY - minY, 100)
-        return (
-            minX: minX - spanX * 0.08,
-            maxX: maxX + spanX * 0.08,
-            minY: minY - spanY * 0.08,
-            maxY: maxY + spanY * 0.08
-        )
+        MapCoordinateTransform.falloutGlobal.worldBounds
     }
 
     var body: some View {
@@ -228,13 +211,10 @@ struct LondonMapView: View {
         bounds: (minX: Double, maxX: Double, minY: Double, maxY: Double),
         size: CGSize
     ) -> CGPoint {
-        let width = max(bounds.maxX - bounds.minX, 1)
-        let height = max(bounds.maxY - bounds.minY, 1)
-        let px = (x - bounds.minX) / width
-        let py = 1 - (y - bounds.minY) / height
+        let point = MapCoordinateTransform.falloutGlobal.normalizedPoint(x: x, y: y)
         return CGPoint(
-            x: CGFloat(min(max(px, 0), 1)) * size.width,
-            y: CGFloat(min(max(py, 0), 1)) * size.height
+            x: point.x * size.width,
+            y: point.y * size.height
         )
     }
 
