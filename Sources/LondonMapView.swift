@@ -5,13 +5,13 @@ struct LondonMapView: View {
     @EnvironmentObject private var state: AttaBoyState
     @State private var showingTravelConfirm = false
     @State private var selectedTravelLocation: LiveMapLocation?
+    @State private var mapImage: UIImage?
+    @State private var loadedMapImageKey = ""
+
+    private var mapImageKey: String { "\(state.gameWorld.rawValue)/\(state.selectedMapProfileID)" }
 
     private var plottedLocations: [LiveMapLocation] {
         state.liveMapLocations.filter { $0.visible || $0.discovered }
-    }
-
-    private var worldBounds: (minX: Double, maxX: Double, minY: Double, maxY: Double)? {
-        MapCoordinateTransform.falloutGlobal.worldBounds
     }
 
     var body: some View {
@@ -80,75 +80,94 @@ struct LondonMapView: View {
                         }
                     }
 
-                    PipPanel(title: "LIVE WORLD PLOT // \(plottedLocations.count) LOCATIONS") {
-                        Text("POSITIONS AND MARKERS COME FROM THE SELECTED GAME DATABASE. THIS IS A LIVE COORDINATE PLOT; AN OFFLINE WORLD BASEMAP IS NOT BUNDLED.")
-                            .font(.system(size: 8, design: .monospaced)).foregroundStyle(PipTheme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if let bounds = worldBounds {
-                            GeometryReader { proxy in
-                                ZStack {
-                                    Canvas { context, size in
-                                        var grid = Path()
-                                        for step in 0...8 {
-                                            let x = size.width * CGFloat(step) / 8
-                                            let y = size.height * CGFloat(step) / 8
-                                            grid.move(to: CGPoint(x: x, y: 0))
-                                            grid.addLine(to: CGPoint(x: x, y: size.height))
-                                            grid.move(to: CGPoint(x: 0, y: y))
-                                            grid.addLine(to: CGPoint(x: size.width, y: y))
-                                        }
-                                        context.stroke(grid, with: .color(PipTheme.amber.opacity(0.12)), lineWidth: 0.6)
-                                        context.stroke(
-                                            Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 3),
-                                            with: .color(PipTheme.amberDim.opacity(0.65)),
-                                            lineWidth: 1
-                                        )
-                                    }
-
-                                    ForEach(plottedLocations) { location in
-                                        let point = plotPoint(x: location.x, y: location.y, size: proxy.size)
-                                        Button {
-                                            selectedTravelLocation = location
-                                            showingTravelConfirm = true
-                                        } label: {
-                                            VStack(spacing: 2) {
-                                                Image(systemName: location.cleared ? "checkmark.circle.fill" : "mappin.circle.fill")
-                                                    .font(.system(size: 17, weight: .bold))
-                                                Text(location.name.uppercased())
-                                                    .font(.system(size: 7, weight: .black, design: .monospaced))
-                                                    .lineLimit(1)
-                                                    .fixedSize()
-                                            }
-                                            .foregroundStyle(location.discovered ? PipTheme.pale : PipTheme.amber)
-                                            .padding(3)
-                                            .background(PipTheme.background.opacity(0.88), in: RoundedRectangle(cornerRadius: 3))
-                                        }
-                                        .buttonStyle(.plain)
-                                        .position(point)
-                                    }
-
-                                    if let player = state.playerPosition {
-                                        let point = plotPoint(x: player.x, y: player.y, size: proxy.size)
-                                        VStack(spacing: 2) {
-                                            Image(systemName: "location.north.circle.fill")
-                                                .font(.system(size: 22, weight: .black))
-                                            Text("YOU")
-                                                .font(.system(size: 7, weight: .black, design: .monospaced))
-                                        }
-                                        .foregroundStyle(PipTheme.amber)
-                                        .shadow(color: .black, radius: 3)
-                                        .position(point)
-                                        .allowsHitTesting(false)
+                    PipPanel(title: "OFFLINE WORLD MAP // \(state.gameWorld == .london ? "LONDON" : "COMMONWEALTH")") {
+                        let profiles = MapTextureProfile.profiles(for: state.gameWorld)
+                        let selectedProfile = MapTextureProfile.profile(id: state.selectedMapProfileID, for: state.gameWorld) ?? profiles[0]
+                        VStack(alignment: .leading, spacing: 9) {
+                            if profiles.count > 1 {
+                                Picker("MAP STYLE", selection: Binding(
+                                    get: { state.selectedMapProfileID },
+                                    set: { state.selectMapProfile($0) }
+                                )) {
+                                    ForEach(profiles) { profile in
+                                        Text(profile.label).tag(profile.id)
                                     }
                                 }
+                                .pickerStyle(.menu)
+                                .tint(PipTheme.amber)
+                            } else {
+                                Text(selectedProfile.label.uppercased())
+                                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                                    .foregroundStyle(PipTheme.muted)
                             }
-                            .aspectRatio(1, contentMode: .fit)
-                            Text("X \(Int(bounds.minX)) … \(Int(bounds.maxX))     Y \(Int(bounds.minY)) … \(Int(bounds.maxY))")
-                                .font(.system(size: 8, design: .monospaced)).foregroundStyle(PipTheme.muted)
-                        } else {
-                            Text(state.isLiveData ? "THE GAME HAS NOT PROVIDED WORLD LOCATION COORDINATES YET." : "CONNECT TO THE SELECTED GAME TO POPULATE THE WORLD PLOT.")
-                                .font(.system(size: 9, design: .monospaced)).foregroundStyle(PipTheme.muted)
-                                .frame(maxWidth: .infinity, minHeight: 150)
+
+                            if let image = mapImage,
+                               loadedMapImageKey == mapImageKey,
+                               let cgImage = image.cgImage {
+                                let transform = selectedProfile.transform(
+                                    imageWidth: Double(cgImage.width),
+                                    imageHeight: Double(cgImage.height)
+                                )
+                                GeometryReader { proxy in
+                                    ZStack(alignment: .topLeading) {
+                                        Image(uiImage: image)
+                                            .resizable()
+                                            .interpolation(.high)
+                                            .frame(width: proxy.size.width, height: proxy.size.height)
+
+                                        ForEach(plottedLocations) { location in
+                                            let point = plotPoint(x: location.x, y: location.y, size: proxy.size, transform: transform)
+                                            Button {
+                                                selectedTravelLocation = location
+                                                showingTravelConfirm = true
+                                            } label: {
+                                                VStack(spacing: 2) {
+                                                    Image(systemName: location.cleared ? "checkmark.circle.fill" : "mappin.circle.fill")
+                                                        .font(.system(size: 17, weight: .bold))
+                                                    Text(location.name.uppercased())
+                                                        .font(.system(size: 7, weight: .black, design: .monospaced))
+                                                        .lineLimit(1)
+                                                        .fixedSize()
+                                                }
+                                                .foregroundStyle(location.discovered ? PipTheme.pale : PipTheme.amber)
+                                                .padding(3)
+                                                .background(PipTheme.background.opacity(0.88), in: RoundedRectangle(cornerRadius: 3))
+                                            }
+                                            .buttonStyle(.plain)
+                                            .position(point)
+                                        }
+
+                                        if let player = state.playerPosition {
+                                            let point = plotPoint(x: player.x, y: player.y, size: proxy.size, transform: transform)
+                                            VStack(spacing: 2) {
+                                                Image(systemName: "location.north.circle.fill")
+                                                    .font(.system(size: 22, weight: .black))
+                                                Text("YOU")
+                                                    .font(.system(size: 7, weight: .black, design: .monospaced))
+                                            }
+                                            .foregroundStyle(PipTheme.amber)
+                                            .shadow(color: .black, radius: 3)
+                                            .position(point)
+                                            .allowsHitTesting(false)
+                                        }
+                                    }
+                                }
+                                .aspectRatio(CGFloat(cgImage.width) / CGFloat(cgImage.height), contentMode: .fit)
+                                Text("\(cgImage.width) × \(cgImage.height) · \(plottedLocations.count) MARKED LOCATIONS")
+                                    .font(.system(size: 8, design: .monospaced))
+                                    .foregroundStyle(PipTheme.muted)
+                            } else {
+                                Text(loadedMapImageKey == mapImageKey
+                                    ? "MAP TEXTURE NOT FOUND IN THE APP BUNDLE."
+                                    : "LOADING OFFLINE MAP TEXTURE…")
+                                    .font(.system(size: 9, design: .monospaced))
+                                    .foregroundStyle(PipTheme.muted)
+                                    .frame(maxWidth: .infinity, minHeight: 150)
+                            }
+                            Text("WORLD MAP TEXTURE · PLAYER AND DISCOVERED LOCATION MARKERS USE THE SELECTED MAP PROFILE'S CALIBRATION.")
+                                .font(.system(size: 8, design: .monospaced))
+                                .foregroundStyle(PipTheme.muted)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
 
@@ -195,6 +214,17 @@ struct LondonMapView: View {
             } message: {
                 Text("The game will move your character. The request is subject to the game's fast-travel rules.")
             }
+            .task(id: mapImageKey) {
+                let profiles = MapTextureProfile.profiles(for: state.gameWorld)
+                let profile = MapTextureProfile.profile(id: state.selectedMapProfileID, for: state.gameWorld) ?? profiles[0]
+                let url = Bundle.main.url(
+                    forResource: profile.resourceName,
+                    withExtension: profile.fileExtension,
+                    subdirectory: "Maps/\(profile.directoryName)"
+                )
+                mapImage = url.flatMap { UIImage(contentsOfFile: $0.path) }
+                loadedMapImageKey = mapImageKey
+            }
         }
     }
 
@@ -205,8 +235,8 @@ struct LondonMapView: View {
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func plotPoint(x: Double, y: Double, size: CGSize) -> CGPoint {
-        let point = MapCoordinateTransform.falloutGlobal.normalizedPoint(x: x, y: y)
+    private func plotPoint(x: Double, y: Double, size: CGSize, transform: MapCoordinateTransform) -> CGPoint {
+        let point = transform.normalizedPoint(x: x, y: y)
         return CGPoint(
             x: point.x * size.width,
             y: point.y * size.height
