@@ -49,6 +49,28 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
             build
+      - name: Verify offline map textures are present in the app bundle
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/AttaBoyDerivedData/Build/Products/Release-iphoneos/AttaBoy.app"
+          expected=(
+            "Maps/London/mapgreyscale-4k.png"
+            "Maps/Commonwealth/mapgreyscale.png"
+            "Maps/Commonwealth/mapcolor.png"
+            "Maps/Commonwealth/mapgreyscale-4k.png"
+            "Maps/Commonwealth/mapthreatlevel-4k.png"
+            "Maps/Commonwealth/satview.jpg"
+            "Maps/Commonwealth/satview-color.jpg"
+          )
+          for relative_path in "${expected[@]}"; do
+            if [[ ! -s "$APP_PATH/$relative_path" ]]; then
+              echo "Missing bundled map texture: $relative_path" >&2
+              echo "Map-related files found in app bundle:" >&2
+              find "$APP_PATH" -iname '*map*' -o -iname 'satview*' >&2 || true
+              exit 1
+            fi
+            echo "Verified bundled map texture: $relative_path"
+          done
       - name: Package unsigned IPA
         run: |
           APP_PATH="$RUNNER_TEMP/AttaBoyDerivedData/Build/Products/Release-iphoneos/AttaBoy.app"
