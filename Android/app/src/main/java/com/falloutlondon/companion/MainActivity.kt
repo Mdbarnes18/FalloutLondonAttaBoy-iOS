@@ -795,42 +795,14 @@ fun MapScreen(db: PipboyDatabase, connection: PipboyConnection, scope: Coroutine
     }
     val playerX = db.value("map.world.player.x").asDouble()
     val playerY = db.value("map.world.player.y").asDouble()
-    val allX = locations.map { it.second } + listOfNotNull(playerX)
-    val allY = locations.map { it.third } + listOfNotNull(playerY)
-    val minX = allX.minOrNull() ?: -1000.0
-    val maxX = allX.maxOrNull() ?: 1000.0
-    val minY = allY.minOrNull() ?: -1000.0
-    val maxY = allY.maxOrNull() ?: 1000.0
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (selectedGame == "COMMONWEALTH") "COMMONWEALTH MAP" else "LONDON MAP", color = Phosphor, fontFamily = FontFamily.Monospace, fontSize = 20.sp)
             Spacer(Modifier.weight(1f))
             Text(if (db.localMap != null) "SNAPSHOT READY" else "LIVE PLOT", color = Phosphor.copy(alpha = .6f), fontFamily = FontFamily.Monospace, fontSize = 8.sp)
         }
-        Box(Modifier.fillMaxWidth().weight(1f).border(1.dp, Phosphor.copy(alpha = .3f)).padding(6.dp)) {
-            Canvas(Modifier.fillMaxSize()) {
-                val grid = 8
-                for (i in 0..grid) {
-                    val px = size.width * i / grid
-                    val py = size.height * i / grid
-                    drawLine(Phosphor.copy(alpha = .12f), Offset(px, 0f), Offset(px, size.height), 1f)
-                    drawLine(Phosphor.copy(alpha = .12f), Offset(0f, py), Offset(size.width, py), 1f)
-                }
-                val spanX = (maxX - minX).coerceAtLeast(1.0)
-                val spanY = (maxY - minY).coerceAtLeast(1.0)
-                locations.forEach { point ->
-                    val x = (((point.second - minX) / spanX) * size.width * zoom).toFloat().coerceIn(0f, size.width)
-                    val y = (size.height - (((point.third - minY) / spanY) * size.height * zoom).toFloat()).coerceIn(0f, size.height)
-                    drawCircle(Phosphor.copy(alpha = .8f), radius = 3.5f, center = Offset(x, y))
-                }
-                if (playerX != null && playerY != null) {
-                    val x = (((playerX - minX) / spanX) * size.width * zoom).toFloat().coerceIn(0f, size.width)
-                    val y = (size.height - (((playerY - minY) / spanY) * size.height * zoom).toFloat()).coerceIn(0f, size.height)
-                    drawCircle(Phosphor, radius = 7f, center = Offset(x, y))
-                    drawCircle(Color.White, radius = 2.5f, center = Offset(x, y))
-                }
-            }
-        }
+        WorldMapTexture(selectedGame, locations, playerX, playerY, zoom, Phosphor,
+            Modifier.fillMaxWidth().weight(1f).border(1.dp, Phosphor.copy(alpha = .3f)).padding(6.dp))
         Text("PLAYER X ${playerX?.let { format0(it) } ?: "--"}  Y ${playerY?.let { format0(it) } ?: "--"}  ·  ${locations.size} LOCATIONS",
             color = Phosphor.copy(alpha = .7f), fontFamily = FontFamily.Monospace, fontSize = 8.sp)
         Row(verticalAlignment = Alignment.CenterVertically) {

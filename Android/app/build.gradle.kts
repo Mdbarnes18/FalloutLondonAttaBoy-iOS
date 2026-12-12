@@ -31,6 +31,7 @@ android {
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
     sourceSets["main"].res.srcDirs("$buildDir/generated/lockedIcon/res")
+    sourceSets["main"].assets.srcDir("../../Assets/Maps")
     tasks.register<Copy>("copyLockedAppIcon") {
         from(project.file("../../Assets/AppIcon-Original.png"))
         into(layout.buildDirectory.dir("generated/lockedIcon/res/drawable-nodpi"))

@@ -52,3 +52,6 @@ compose.desktop {
         }
     }
 }
+
+// Share the iOS world map textures.
+tasks.processResources { from("../Assets/Maps") { into("maps") } }
