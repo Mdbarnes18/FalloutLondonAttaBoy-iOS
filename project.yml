@@ -23,6 +23,8 @@ targets:
       - path: Sources
       - path: Assets.xcassets
     resources:
+      - path: Assets/Maps
+        type: folder
       - path: ATTA-Boy-Complete-Asset-Pack/iOS/Sounds/autodoc_complete.wav
       - path: ATTA-Boy-Complete-Asset-Pack/iOS/Sounds/autodoc_start.wav
       - path: ATTA-Boy-Complete-Asset-Pack/iOS/Sounds/button_cancel.wav
