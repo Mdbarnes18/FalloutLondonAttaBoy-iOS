@@ -47,7 +47,7 @@ struct MapCoordinateTransform {
         )
     }
 
-    /// Returns image coordinates normalized to 0...1, including map margins.
+    /// Returns image coordinates normalized to image bounds. Values may fall outside 0...1 when a source profile's anchor lies beyond the image edge.
     func normalizedPoint(x: Double, y: Double) -> CGPoint {
         let worldWidth = northEastWorld.x - northWestWorld.x
         let worldHeight = southWestWorld.y - northWestWorld.y
