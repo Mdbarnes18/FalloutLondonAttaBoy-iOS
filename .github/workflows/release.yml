@@ -140,6 +140,17 @@ jobs:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           fetch-depth: 0
 
+      - name: Enforce cross-platform UI parity release gate
+        if: steps.builds.outputs.release_ready == 'true'
+        run: |
+          set -euo pipefail
+          if ! grep -Fq '<!-- RELEASE_PARITY_STATUS: READY -->' Documentation/PLATFORM_UI_PARITY.md; then
+            echo "::error::Release blocked: cross-platform UI parity has not been signed off."
+            echo "Complete Documentation/PLATFORM_UI_PARITY.md for iOS, Android mobile, Android TV/Fire TV, Windows, and Linux before publishing."
+            exit 1
+          fi
+          echo "Cross-platform UI parity sign-off found."
+
       - name: Download platform artifacts
         if: steps.builds.outputs.release_ready == 'true'
         env:
