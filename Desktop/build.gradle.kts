@@ -30,7 +30,8 @@ kotlin { compilerOptions.jvmTarget.set(JvmTarget.JVM_21) }
 tasks.test { useJUnit() }
 compose.desktop {
     application {
-        mainClass = "com.falloutlondon.companion.desktop.MainKt"
+        // MainEntry.kt owns the real JVM main() used by both Linux and Windows launchers.
+        mainClass = "com.falloutlondon.companion.desktop.MainEntryKt"
         nativeDistributions {
             packageName = "Fallout London Companion"
             packageVersion = nativePackageVersion
