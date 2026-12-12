@@ -15,11 +15,15 @@ Fallout 4's base-game companion protocol is the documented reference. Fallout: L
 
 ## Map presentation and source assets
 
-The map canvas is a coordinate plot of live game-provided world locations and the player position. Local-map pixel packets are decoded by the protocol layer; platform-specific pixel-image rendering remains a separate parity task on Android and desktop.
+The iOS map screen renders a bundled offline global-map texture for the selected game world and overlays the player position plus visible/discovered locations from the live game database. Selecting a location continues to use the existing fast-travel confirmation flow. The local-map pixel packet remains a separate snapshot panel.
 
-[Commonwealth Cartography](https://github.com/Mappalachia/Commonwealth_Cartography) is used as a research reference for Fallout 4's Commonwealth map-data workflow, including its background rendering and marker/data extraction documentation. Its repository is GPL-3.0. Its Commonwealth.jpg and marker imagery are game-derived assets; the upstream README describes them as extracted from a purchased copy of Fallout 4 and shared under its author's fair-use position. A repository GPL license is not, by itself, proof that Bethesda's underlying game imagery is freely redistributable. Therefore this app does not copy or bundle those images. No Bethesda map artwork, extracted icon, or third-party map raster is redistributed by this change.
+- **Fallout: London:** Carda's 4K greyscale texture is stored under `Assets/Maps/London/`.
+- **Fallout 4 — Commonwealth:** six source map variants are stored under `Assets/Maps/Commonwealth/` and selectable from the map screen.
+- **Calibration:** every texture profile has its own image-space anchor triplet. The Commonwealth satellite profiles deliberately use different anchors, including a negative left-edge X coordinate and a lower south-west anchor. The renderer reads actual bundled image dimensions at runtime rather than assuming every variant has the same resolution.
+- **Persistence:** the chosen map style is stored separately for London and Commonwealth.
+- **Other platforms:** Android, Windows and Linux map screens remain on their existing presentation pending equivalent texture rendering and validation.
 
-The companion currently renders the same live coordinate-plot experience on iOS, Android, Windows and Linux. A licensed/authorized Commonwealth basemap can be added later without changing the app branding or the live coordinate source.
+The texture files and their source/attribution notes are documented alongside the assets. The implementation does not infer an open licence solely from an image being widely available online; retain the source attribution and any applicable author/platform terms when redistributing.
 
 ## Switching behavior
 
