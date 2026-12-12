@@ -106,7 +106,7 @@ struct LondonMapView: View {
                                     }
 
                                     ForEach(plottedLocations) { location in
-                                        let point = plotPoint(x: location.x, y: location.y, bounds: bounds, size: proxy.size)
+                                        let point = plotPoint(x: location.x, y: location.y, size: proxy.size)
                                         Button {
                                             selectedTravelLocation = location
                                             showingTravelConfirm = true
@@ -128,7 +128,7 @@ struct LondonMapView: View {
                                     }
 
                                     if let player = state.playerPosition {
-                                        let point = plotPoint(x: player.x, y: player.y, bounds: bounds, size: proxy.size)
+                                        let point = plotPoint(x: player.x, y: player.y, size: proxy.size)
                                         VStack(spacing: 2) {
                                             Image(systemName: "location.north.circle.fill")
                                                 .font(.system(size: 22, weight: .black))
@@ -142,7 +142,7 @@ struct LondonMapView: View {
                                     }
                                 }
                             }
-                            .frame(height: 310)
+                            .aspectRatio(1, contentMode: .fit)
                             Text("X \(Int(bounds.minX)) … \(Int(bounds.maxX))     Y \(Int(bounds.minY)) … \(Int(bounds.maxY))")
                                 .font(.system(size: 8, design: .monospaced)).foregroundStyle(PipTheme.muted)
                         } else {
@@ -205,12 +205,7 @@ struct LondonMapView: View {
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func plotPoint(
-        x: Double,
-        y: Double,
-        bounds: (minX: Double, maxX: Double, minY: Double, maxY: Double),
-        size: CGSize
-    ) -> CGPoint {
+    private func plotPoint(x: Double, y: Double, size: CGSize) -> CGPoint {
         let point = MapCoordinateTransform.falloutGlobal.normalizedPoint(x: x, y: y)
         return CGPoint(
             x: point.x * size.width,
