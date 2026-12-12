@@ -10,10 +10,10 @@ An independent, open-source, multi-platform **ATTA-Boy-style companion app** for
 
 | | |
 |---|---|
-| **Current project version** | `1.05` (latest published release; see [Releases](../../releases)) |
+| **Current project version** | `1.08` (latest published release; see [Releases](../../releases)) |
 | **Platforms** | iPhone / iPad, Android mobile, Android TV / Fire TV build, Windows, Linux |
 | **Game host** | Fallout 4 or Fallout: London running on PC; companion device and PC should be on the same private network |
-| **Project state** | Active development. Automated platform builds and protocol tests are in place; live-game validation and some platform-specific UI work remain outstanding. |
+| **Project state** | Active development. Platform builds are automated, but Android and desktop interfaces are not yet at iOS parity. Future releases are blocked until the cross-platform UI parity contract passes. |
 
 ## Features
 
@@ -38,7 +38,7 @@ The iOS map screen now renders bundled offline world textures for the selected g
 - **Calibration:** each texture uses its own source-defined image anchor points. Satellite maps retain their distinct negative-X and extended-Y anchors; image dimensions are read from the bundled texture at runtime.
 - **Local map:** the live local-map snapshot remains a separate panel and is not replaced by the offline global map.
 
-The existing game-world selector remains the single switch between London and Commonwealth. Changing worlds continues to clear the live session and cached map data before reconnecting. Android and desktop map presentation remain separate parity work; this implementation connects the bundled textures in the iOS target.
+The existing game-world selector remains the single switch between London and Commonwealth. Changing worlds continues to clear the live session and cached map data before reconnecting. **Bundled map rendering and profile selection are not yet at parity on Android, Windows, or Linux.** See the [cross-platform UI parity contract](Documentation/PLATFORM_UI_PARITY.md); this gap blocks future releases.
 
 See [multi-game support](Documentation/MULTI_GAME_SUPPORT.md), [London map attribution/calibration](Documentation/LONDON_MAP.md), and the [Commonwealth map asset notes](Assets/Maps/Commonwealth/README.md).
 
@@ -87,7 +87,7 @@ CI provides automated tests and build/package workflows for iOS, Android (mobile
 |---|---|
 | Protocol framing, handshake, heartbeat and binary database updates | Implemented; covered by synthetic protocol fixtures and tests |
 | UDP discovery and TCP connection | Implemented; device/router/game-version validation remains necessary |
-| STAT / INV / DATA / MAP / RADIO | Implemented across the app; offline global-map texture rendering is currently connected on iOS, with Android/desktop parity still outstanding |
+| STAT / INV / DATA / MAP / RADIO / QUESTS | iOS is the reference; Android and desktop UI parity is incomplete and blocks future releases |
 | Fallout 4 / Fallout: London world selector | Implemented |
 | London global-map texture | Bundled and rendered on iOS with live player/location overlays |
 | Local-map snapshot rendering | Implemented on iOS; real-packet validation remains outstanding |
@@ -109,7 +109,7 @@ The app does not assume that a Fallout 4 command or numeric identifier is automa
 | Windows | Kotlin/JVM + Compose Multiplatform | MSI, portable EXE and ZIP |
 | Linux | Kotlin/JVM + Compose Multiplatform | AppImage, DEB, RPM and Flatpak |
 
-iOS is the protocol and interface reference implementation. Android and desktop currently contain separate copies of protocol code, so protocol changes must be kept consistent across implementations.
+iOS is the visual and interaction reference implementation. Android and desktop currently use separate UI implementations; they must reproduce the same screens and workflows. See [PLATFORM_UI_PARITY.md](Documentation/PLATFORM_UI_PARITY.md). Protocol changes must also remain consistent across implementations.
 
 ## Protocol
 
