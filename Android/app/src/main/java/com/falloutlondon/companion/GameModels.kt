@@ -55,7 +55,7 @@ data class PlayerState(
     }
 }
 
-enum class MainTab(val label: String) { STAT("STAT"), INV("INV"), DATA("DATA"), MAP("MAP"), RADIO("RADIO") }
+enum class MainTab(val label: String) { STAT("STAT"), MAP("MAP"), INV("ITEMS"), RADIO("RADIO"), QUESTS("QUESTS"), DATA("DATA") }
 enum class InventoryCategory(val label: String) { WEAPONS("WEAPONS"), APPAREL("APPAREL"), AID("AID"), MISC("MISC"), JUNK("JUNK"), AMMO("AMMO") }
 
 data class InventoryItem(
