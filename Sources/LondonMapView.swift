@@ -151,6 +151,7 @@ struct LondonMapView: View {
                                             .allowsHitTesting(false)
                                         }
                                     }
+                                    .clipped()
                                 }
                                 .aspectRatio(CGFloat(cgImage.width) / CGFloat(cgImage.height), contentMode: .fit)
                                 Text("\(cgImage.width) × \(cgImage.height) · \(plottedLocations.count) MARKED LOCATIONS")
