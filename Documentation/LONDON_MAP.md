@@ -8,7 +8,7 @@ Source: https://www.nexusmods.com/fallout4london/mods/744
 
 The map is intended to replace PyPipboyApp's `mapgreyscale-4k.png`. Its image-space calibration therefore follows the PyPipboyApp `greyscale-4k` map profile:
 
-- Image size: 4096 × 4096
+- Image size: 4096 × 4093 (verified from the supplied V1.1 archive)
 - NW image anchor: (138, 138)
 - NE image anchor: (3958, 138)
 - SW image anchor: (138, 3958)
@@ -25,7 +25,7 @@ ATTA-Boy ports PyPipboyApp's affine axis-aligned world-to-map conversion. The gl
 
 ## Asset status
 
-The coordinate transform and anchor regression tests are implemented. The original 4K PNG is not yet bundled: it must be supplied from Carda's Nexus archive before the image-backed London map can be enabled. Do not substitute the small world-selection icon (`world_london`) for the full global map.
+The coordinate transform and anchor regression tests are implemented. The original 4K PNG was supplied by the project owner in the V1.1 archive and verified as `mapgreyscale-4k.png` (4096 × 4093, RGBA, 3,283,870 bytes). The archive contains only this PNG. The image still needs to be committed as a binary resource before the image-backed London map can be enabled. Do not substitute the small world-selection icon (`world_london`) for the full global map.
 
 ## Attribution to display in-app
 
