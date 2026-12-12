@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.08 — 2026-12-12
+
+- Fix Linux AppImage and Windows desktop launchers by adding the missing Kotlin/JVM `main()` entry point and targeting it from the Compose Desktop packaging configuration.
+- Add a Linux CI packaging check that inspects the generated application class and fails if the expected JVM `main` method is absent.
+- Keep the existing desktop interface and platform package formats unchanged.
+
 ## 1.07 — 2026-12-12
 
 - Fix iOS offline map textures not appearing: move the Maps folder reference into XcodeGen's target sources with the Resources build phase, avoiding a silent XcodeGen resource omission when multiple/nested source paths are configured.
