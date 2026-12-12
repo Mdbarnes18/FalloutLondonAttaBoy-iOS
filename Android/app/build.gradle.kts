@@ -2,6 +2,14 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+val sharedAppVersion = file("../../VERSION").readText().trim()
+val sharedVersionParts = sharedAppVersion.split('.').map { part ->
+    part.toIntOrNull() ?: error("Invalid VERSION component '$part' in '$sharedAppVersion'")
+}
+require(sharedVersionParts.size == 2) { "VERSION must use MAJOR.MINOR format: '$sharedAppVersion'" }
+val sharedAppVersionCode = sharedVersionParts[0] * 10000 + sharedVersionParts[1]
+require(sharedAppVersionCode > 0) { "VERSION must produce a positive Android versionCode" }
 android {
     namespace = "com.falloutlondon.companion"
     compileSdk = 37
@@ -9,8 +17,8 @@ android {
         applicationId = "com.falloutlondon.companion"
         minSdk = 26
         targetSdk = 37
-        versionCode = 146
-        versionName = file("../../VERSION").readText().trim()
+        versionCode = sharedAppVersionCode
+        versionName = sharedAppVersion
         buildConfigField("boolean", "IS_TV", "false")
     }
     flavorDimensions += "device"
