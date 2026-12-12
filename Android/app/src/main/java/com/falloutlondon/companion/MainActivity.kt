@@ -26,6 +26,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusGroup
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.font.FontFamily
@@ -213,25 +215,31 @@ fun FalloutLondonApp() {
                 }
 
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 10.dp),
+                    Modifier.fillMaxWidth().padding(top = 10.dp).focusGroup(),
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     MainTab.entries.forEach { tab ->
+                        var focused by remember { mutableStateOf(false) }
                         val iconName = when (tab) {
                             MainTab.STAT -> "nav_stat"
                             MainTab.INV -> "nav_inventory"
                             MainTab.DATA -> "nav_data"
                             MainTab.MAP -> "nav_map"
                             MainTab.RADIO -> "nav_radio"
-                            MainTab.QUESTS -> "nav_data"
+                            MainTab.QUESTS -> "map_quest"
                         }
                         Column(
-                            Modifier.weight(1f).clickable { playPackSound(context, "menu_navigate"); showingSettings = false; selectedTab = tab },
+                            Modifier.weight(1f)
+                                .onFocusChanged { focused = it.isFocused }
+                                .background(if (selectedTab == tab || focused) Phosphor.copy(alpha = 0.12f) else Color.Transparent, RoundedCornerShape(6.dp))
+                                .border(1.dp, if (focused) Phosphor else Phosphor.copy(alpha = if (selectedTab == tab) 0.55f else 0.16f), RoundedCornerShape(6.dp))
+                                .clickable { playPackSound(context, "menu_navigate"); showingSettings = false; selectedTab = tab }
+                                .padding(vertical = 5.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             PackAssetIcon(iconName, Modifier.size(18.dp), tab.label)
-                            Text(tab.label, color = if (selectedTab == tab) Phosphor else Color.Gray,
+                            Text(tab.label, color = if (selectedTab == tab || focused) Phosphor else Color.Gray,
                                 fontFamily = FontFamily.Monospace, fontSize = 8.sp)
                         }
                     }
