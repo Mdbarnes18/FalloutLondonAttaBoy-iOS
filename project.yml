@@ -22,9 +22,11 @@ targets:
     sources:
       - path: Sources
       - path: Assets.xcassets
-    resources:
+      # Keep this folder reference in sources: XcodeGen can silently drop
+      # resources: entries when a target has multiple/nested source paths.
       - path: Assets/Maps
         type: folder
+        buildPhase: resources
       - path: ATTA-Boy-Complete-Asset-Pack/iOS/Sounds/autodoc_complete.wav
       - path: ATTA-Boy-Complete-Asset-Pack/iOS/Sounds/autodoc_start.wav
       - path: ATTA-Boy-Complete-Asset-Pack/iOS/Sounds/button_cancel.wav
