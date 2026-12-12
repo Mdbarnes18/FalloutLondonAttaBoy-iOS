@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.06 — 2026-12-12
+
+- Add offline Fallout 4 Commonwealth world-map textures alongside the existing Fallout: London map, with a persistent London / Commonwealth world selector.
+- Add six selectable Commonwealth map styles: original greyscale, color, 4K greyscale, 4K threat-level, satellite, and color satellite.
+- Calibrate each map profile against shared Fallout world-coordinate anchors while retaining profile-specific image anchors and actual source-image dimensions; preserve intentional satellite offsets rather than clamping coordinates.
+- Persist the selected map style independently for each game world and render live player/location markers over the selected map.
+- Bundle map resources in the iOS application and document the map directory layout, profile identifiers, calibration anchors, source attribution, and asset-handling constraints.
+- Add coordinate-transform regression coverage for standard, 4K, satellite, and world-specific map profiles.
+- Update the London and Commonwealth map-folder READMEs to reflect the files and runtime paths actually used by the application.
+
 ## 1.05 — 2026-11-30
 
 - Add the Android TV product-flavor foundation, including a distinct TV application ID, Leanback launcher declaration, TV-specific minimum Android version, and separate mobile/TV CI APK builds.
