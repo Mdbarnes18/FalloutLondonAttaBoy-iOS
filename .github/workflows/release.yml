@@ -384,7 +384,7 @@ jobs:
           version_file = Path("VERSION")
           current = version_file.read_text(encoding="utf-8").strip()
           if current == released:
-              version_file.write_text(next_version + "\\n", encoding="utf-8")
+              version_file.write_text(next_version + "\n", encoding="utf-8")
           elif current != next_version:
               raise SystemExit(
                   f"Refusing to overwrite VERSION={current}; expected released {released} "
@@ -393,8 +393,8 @@ jobs:
 
           changelog_file = Path("CHANGELOG.md")
           changelog = changelog_file.read_text(encoding="utf-8")
-          if not re.search(rf"(?m)^## {re.escape(released)}(?:\\s|$)", changelog):
-              match = re.search(r"(?m)^## Unreleased\\s*\\n", changelog)
+          if not re.search(rf"(?m)^## {re.escape(released)}(?:\s|$)", changelog):
+              match = re.search(r"(?m)^## Unreleased\s*\n", changelog)
               if not match:
                   raise SystemExit("CHANGELOG.md has no Unreleased section to archive.")
               following = re.search(r"(?m)^## ", changelog[match.end():])
@@ -402,9 +402,9 @@ jobs:
               body = changelog[match.end():end].strip()
               if body:
                   date = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
-                  archived = f"\\n## {released} — {date}\\n\\n{body}\\n\\n"
-                  changelog = changelog[:match.end()] + archived + changelog[end:].lstrip("\\n")
-                  changelog_file.write_text(changelog.rstrip() + "\\n", encoding="utf-8")
+                  archived = f"\n## {released} — {date}\n\n{body}\n\n"
+                  changelog = changelog[:match.end()] + archived + changelog[end:].lstrip("\n")
+                  changelog_file.write_text(changelog.rstrip() + "\n", encoding="utf-8")
           PY
             git add VERSION CHANGELOG.md
             if git diff --cached --quiet; then
