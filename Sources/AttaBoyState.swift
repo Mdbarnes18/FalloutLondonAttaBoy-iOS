@@ -127,6 +127,7 @@ final class AttaBoyState: ObservableObject {
     @Published var localMap: PipboyLocalMapUpdate?
     @Published var playerPosition: (x: Double, y: Double, rotation: Double)?
     @Published private(set) var isLiveData = false
+    @Published private(set) var selectedMapProfileID = "default"
 
     private let connectionService = ConnectionService()
     private let database = PipboyDatabase()
@@ -141,6 +142,7 @@ final class AttaBoyState: ObservableObject {
     }
 
     init() {
+        selectedMapProfileID = UserDefaults.standard.string(forKey: "mapProfile_\(gameWorld.rawValue)") ?? MapTextureProfile.defaultProfileID(for: gameWorld)
         completedQuestIDs = Set(UserDefaults.standard.stringArray(forKey: "completedQuestIDs") ?? [])
         equippedItemIDs = Set(UserDefaults.standard.stringArray(forKey: "equippedItemIDs") ?? ["service-rifle", "leather-coat"])
 
@@ -233,6 +235,7 @@ final class AttaBoyState: ObservableObject {
     func selectGameWorld(_ world: GameWorld) {
         guard gameWorld != world else { return }
         gameWorld = world
+        selectedMapProfileID = UserDefaults.standard.string(forKey: "mapProfile_\(world.rawValue)") ?? MapTextureProfile.defaultProfileID(for: world)
         UserDefaults.standard.set(world.rawValue, forKey: "gameWorld")
         demoModeEnabled = UserDefaults.standard.object(forKey: "demoMode_\(world.rawValue)") as? Bool ?? true
         connectionService.disconnect()
@@ -248,6 +251,12 @@ final class AttaBoyState: ObservableObject {
         localMap = nil
         playerPosition = nil
         lastActionStatus = "GAME PROFILE CHANGED · RECONNECT TO THE SELECTED GAME"
+    }
+
+    func selectMapProfile(_ profileID: String) {
+        guard MapTextureProfile.profile(id: profileID, for: gameWorld) != nil else { return }
+        selectedMapProfileID = profileID
+        UserDefaults.standard.set(profileID, forKey: "mapProfile_\(gameWorld.rawValue)")
     }
 
     func setDemoModeEnabled(_ enabled: Bool) {
