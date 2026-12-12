@@ -20,25 +20,27 @@ An independent, open-source, multi-platform **ATTA-Boy-style companion app** for
 - **STAT** — HP and AP, radiation, carry weight, level and XP, SPECIAL, limb condition and active effects.
 - **INV** — categorized inventory, search and item details.
 - **DATA** — quests and objectives, plus a searchable browser over the live game database. iOS supports copying or saving the data view as text.
-- **MAP** — London / Commonwealth world selection, player coordinates, local-map snapshots, and a live plot of game-provided locations and markers. The Carda Fallout: London 4K map texture is now included in the repository; see [London map status](#fallout-london-map).
+- **MAP** — London / Commonwealth world selection, bundled offline world textures on iOS, player coordinates, local-map snapshots, and live game-provided location/player markers. Commonwealth includes six selectable map styles; see [map integration status](#global-map-integration).
 - **RADIO** — station list and station state.
 - **Medical** — manual Stimpak / RadAway actions and optional Auto-Stimpak.
 - **Demo mode** — sample data for exploring the interface without a live game connection.
 
 The game remains authoritative. The app should only report an action as completed when the game confirms it or a subsequent game update reflects it.
 
-## Fallout: London map
+## Global map integration
 
-The community global-map image supplied for this project is now committed at `Assets/Maps/London/mapgreyscale-4k.png`. It is Carda's *Fallout London map for PyPipboyApp* (Nexus Mods #744), version 1.1.
+The iOS map screen now renders bundled offline world textures for the selected game profile:
 
-- **Author:** Carda
-- **Source:** [Nexus Mods — Fallout London map for PyPipboyApp](https://www.nexusmods.com/fallout4london/mods/744)
-- **Texture:** 4096 × 4093 PNG (RGBA)
-- **Calibration:** PyPipboyApp's `greyscale-4k` profile, with the world/image anchors documented in [Documentation/LONDON_MAP.md](Documentation/LONDON_MAP.md).
+- **Fallout: London:** Carda's 4K greyscale map texture at `Assets/Maps/London/mapgreyscale-4k.png`.
+- **Fallout 4 — Commonwealth:** six map variants in `Assets/Maps/Commonwealth/`: original greyscale, original color, 4K greyscale, 4K thread-level, satellite, and satellite color.
+- **Map styles:** Commonwealth style selection is saved independently from the selected game world.
+- **Live overlays:** player position and discovered/visible game locations are plotted over the selected texture. Selecting a location retains the existing fast-travel confirmation flow.
+- **Calibration:** each texture uses its own source-defined image anchor points. Satellite maps retain their distinct negative-X and extended-Y anchors; image dimensions are read from the bundled texture at runtime.
+- **Local map:** the live local-map snapshot remains a separate panel and is not replaced by the offline global map.
 
-**Current integration status:** the image is present in the source repository and the world-to-image coordinate transform and anchor tests are implemented. The current map screen still renders the live coordinate plot; the PNG has not yet been connected as the rendered map background in the application UI. Do not mistake the committed asset for completed image-backed map integration.
+The existing game-world selector remains the single switch between London and Commonwealth. Changing worlds continues to clear the live session and cached map data before reconnecting. Android and desktop map presentation remain separate parity work; this implementation connects the bundled textures in the iOS target.
 
-The map is used with attribution under the author's stated asset-use and conversion permissions. Please retain Carda's credit if redistributing the texture.
+See [multi-game support](Documentation/MULTI_GAME_SUPPORT.md), [London map attribution/calibration](Documentation/LONDON_MAP.md), and the [Commonwealth map asset notes](Assets/Maps/Commonwealth/README.md).
 
 ## Install
 
@@ -85,9 +87,9 @@ CI provides automated tests and build/package workflows for iOS, Android (mobile
 |---|---|
 | Protocol framing, handshake, heartbeat and binary database updates | Implemented; covered by synthetic protocol fixtures and tests |
 | UDP discovery and TCP connection | Implemented; device/router/game-version validation remains necessary |
-| STAT / INV / DATA / MAP / RADIO | Implemented across the app; platform parity and live data correctness still need ongoing validation |
+| STAT / INV / DATA / MAP / RADIO | Implemented across the app; offline global-map texture rendering is currently connected on iOS, with Android/desktop parity still outstanding |
 | Fallout 4 / Fallout: London world selector | Implemented |
-| London global-map texture | PNG committed; coordinate transform and anchor tests implemented; background rendering in the map UI remains outstanding |
+| London global-map texture | Bundled and rendered on iOS with live player/location overlays |
 | Local-map snapshot rendering | Implemented on iOS; real-packet validation remains outstanding |
 | Stimpak / RadAway actions | Implemented; command behavior needs live-game validation |
 | Fast travel, radio toggle and other experimental commands | **Unverified against a live Fallout: London session** |
