@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Establish a release-blocking cross-platform UI parity contract covering iOS/iPadOS, Android mobile, Android TV/Fire TV, Windows, and Linux.
+- Require all six iOS reference destinations, equivalent settings and connection workflows, maps, interaction safety, responsive layouts, and platform QA before future releases can publish.
+- Add a release workflow gate that refuses publication until the parity audit is explicitly signed off.
+
 ## 1.08 — 2026-12-12
 
 - Fix Linux AppImage and Windows desktop launchers by adding the missing Kotlin/JVM `main()` entry point and targeting it from the Compose Desktop packaging configuration.
