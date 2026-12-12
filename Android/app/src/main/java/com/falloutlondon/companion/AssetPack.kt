@@ -11,7 +11,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 
-private val PackPhosphor = Color(0xFF00FF44)
+// Match the iOS PipTheme.amber tab tint while preserving the authored SVG artwork.
+private val PackPhosphor = Color(0xFFFFB03D)
 
 /** Loads one of the namespaced vector assets imported from the complete asset pack. */
 @Composable
