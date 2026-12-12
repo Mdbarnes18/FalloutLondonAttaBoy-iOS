@@ -5,6 +5,9 @@
 - Establish a release-blocking cross-platform UI parity contract covering iOS/iPadOS, Android mobile, Android TV/Fire TV, Windows, and Linux.
 - Require all six iOS reference destinations, equivalent settings and connection workflows, maps, interaction safety, responsive layouts, and platform QA before future releases can publish.
 - Add a release workflow gate that refuses publication until the parity audit is explicitly signed off.
+- Run coordinated release orchestration once per push to `dev`, after all four platform workflows pass for the same source commit.
+- Automatically advance the shared `VERSION` after each published release and archive the released `Unreleased` notes, preserving the `1.09`, `1.10`, `1.11` sequence without manual version edits.
+- Apply the shared release version to iOS build metadata and derive Android's version code from the same version source.
 
 ## 1.08 — 2026-12-12
 
