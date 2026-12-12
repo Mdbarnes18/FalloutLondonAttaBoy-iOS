@@ -45,14 +45,14 @@ jobs:
           APP="build/compose/binaries/main-release/app/Fallout London Companion"
           JAR_CP="$APP/lib/app/*"
           javap -classpath "$JAR_CP" com.falloutlondon.companion.desktop.MainEntryKt | tee "$RUNNER_TEMP/main-entry.txt"
-          grep -Eq 'public static .*void main\\(' "$RUNNER_TEMP/main-entry.txt"
+          grep -Eq 'public static .*void main\(' "$RUNNER_TEMP/main-entry.txt"
           echo "Verified MainEntryKt exposes a JVM main method."
       - name: Create AppImage AppDir
         run: |
           APP="build/compose/binaries/main-release/app/Fallout London Companion"
           mkdir -p "$GITHUB_WORKSPACE/AppDir"
           cp -a "$APP"/. "$GITHUB_WORKSPACE/AppDir/"
-          printf '%s\\n' '#!/bin/sh' 'exec "$(dirname "$0")/bin/Fallout London Companion" "$@"' > "$GITHUB_WORKSPACE/AppDir/AppRun"
+          printf '%s\n' '#!/bin/sh' 'exec "$(dirname "$0")/bin/Fallout London Companion" "$@"' > "$GITHUB_WORKSPACE/AppDir/AppRun"
           chmod +x "$GITHUB_WORKSPACE/AppDir/AppRun"
           cp src/main/resources/app.png "$GITHUB_WORKSPACE/AppDir/org.falloutlondon.Companion.png"
           cp src/main/resources/org.falloutlondon.Companion.desktop "$GITHUB_WORKSPACE/AppDir/org.falloutlondon.Companion.desktop"
