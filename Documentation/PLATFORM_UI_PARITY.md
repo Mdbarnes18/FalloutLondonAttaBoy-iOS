@@ -21,6 +21,16 @@ This contract covers iPhone/iPad, Android mobile, Android TV/Fire TV, Windows, a
 | Loading, empty, disconnected, stale-cache, error, and action-result states | Reference | Must match | Must match | Must match | Must match |
 | Audio, haptic, and physical-control affordances where supported | Reference | Native equivalent | Remote/audio equivalent | Keyboard/audio equivalent | Keyboard/audio equivalent |
 
+## Latest parity implementation — navigation shell
+
+The current development slice aligns the Android and Compose Desktop navigation bars with the six iOS destinations:
+
+- Android mobile and Android TV use the bundled STAT, MAP, ITEMS, RADIO, QUESTS, and DATA artwork, with the quest marker artwork used for QUESTS.
+- Android navigation icon tint now follows the iOS amber theme rather than forcing the asset pack's default green tint.
+- Android navigation is grouped for focus traversal and displays a visible focus state for remote/keyboard navigation.
+- Windows and Linux now render the same six navigation icons from the original asset pack, with selected and keyboard-focus states.
+- The parity gate remains BLOCKED: this is a navigation-shell improvement, not proof of complete screen parity or device/TV/desktop runtime QA.
+
 ## Required screen parity
 
 | Screen | Required interface and behavior on every platform |
@@ -40,10 +50,10 @@ This is a code-inspection baseline, not a claim of runtime verification. A share
 | Platform | Shell / navigation | Screen parity | Packaging / runtime QA |
 |---|---|---|---|
 | iOS / iPadOS | Reference implementation | Reference implementation; individual feature verification remains tracked in [PIPBOY_FEATURE_PARITY.md](PIPBOY_FEATURE_PARITY.md) | Physical-device QA required |
-| Android mobile | Divergent Compose implementation; currently not equivalent to the six-destination iOS shell | Incomplete | Device QA required |
-| Android TV / Fire TV | Mobile-derived UI; D-pad and focus parity incomplete | Incomplete | TV hardware / emulator QA required |
-| Windows | Separate Compose Desktop UI; currently has a five-destination navigation model and a different presentation | Incomplete | Installer and portable launch QA required |
-| Linux | Same divergent Compose Desktop UI as Windows; currently not equivalent to iOS | Incomplete | AppImage, DEB, RPM and Flatpak launch QA required |
+| Android mobile | Six-destination navigation now uses bundled navigation artwork, amber iOS tint, and selected/focus states; broader shell presentation remains incomplete | Incomplete | Device QA required |
+| Android TV / Fire TV | Six-destination navigation has visible focus treatment and Compose focus grouping for D-pad traversal; remote QA remains outstanding | Incomplete | TV hardware / emulator QA required |
+| Windows | Six-destination Compose Desktop navigation now uses bundled navigation artwork and visible keyboard-focus states; broader shell presentation remains incomplete | Incomplete | Installer and portable launch QA required |
+| Linux | Same six-destination Compose Desktop navigation and visible keyboard-focus states as Windows; broader shell presentation remains incomplete | Incomplete | AppImage, DEB, RPM and Flatpak launch QA required |
 
 ## Release-blocking acceptance checklist
 
