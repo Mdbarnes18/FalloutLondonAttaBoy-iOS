@@ -1,7 +1,7 @@
 import Foundation
 
 /// A selectable offline global-map texture and its source-defined pixel anchors.
-struct MapTextureProfile: Identifiable, Equatable {
+struct MapTextureProfile: Identifiable {
     let id: String
     let label: String
     let resourceName: String
