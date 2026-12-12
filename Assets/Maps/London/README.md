@@ -1,30 +1,29 @@
-# Fallout: London map assets
+# Fallout: London — map assets
 
-Place the community global-map texture in this directory:
+This folder contains the offline world-map texture used by the Fallout: London map view.
 
-```
-Assets/
-└── Maps/
-    └── London/
-        ├── README.md
-        └── mapgreyscale-4k.png
-```
+## Bundled texture
 
-## Required texture
+| File | Format | Map profile |
+|---|---|---|
+| `mapgreyscale-4k.png` | PNG | `greyscale-4k` |
 
-- Filename: `mapgreyscale-4k.png`
-- Expected dimensions: 4096 × 4093 pixels
-- Format: PNG (RGBA)
-- Source: Carda, [Fallout London map for PyPipboyApp — Nexus Mods #744](https://www.nexusmods.com/fallout4london/mods/744)
+The texture is loaded from the app bundle at `Maps/London/mapgreyscale-4k.png`. Keep the filename and folder name unchanged unless the corresponding entry in `Sources/MapTextureProfile.swift` is updated as well.
 
-The image is calibrated to the PyPipboyApp `greyscale-4k` profile. Keep the filename unchanged so the app can load it by a stable resource name.
+## Source and attribution
 
-## Attribution
+Map texture by **Carda**, from [Fallout London map for PyPipboyApp — Nexus Mods #744](https://www.nexusmods.com/fallout4london/mods/744).
 
-London map texture by Carda — *Fallout London map for PyPipboyApp* (Nexus Mods #744). Used with attribution under the author's stated asset-use and conversion permissions.
+Retain this attribution and follow the creator's applicable asset-use terms when copying or redistributing the image. Public availability by itself does not establish a Creative Commons licence.
 
-## Integration note
+## Map alignment
 
-The map image is a bundled app resource, not an app icon or a world-selection thumbnail. The app should display it only for the Fallout: London world and overlay live player/location markers using `MapCoordinateTransform.falloutGlobal`.
+The London profile uses the 4K image anchor points defined in `MapTextureProfile.swift`:
 
-Do not commit a resized, recompressed, or cropped replacement without recalibrating the image anchors and updating the coordinate-transform tests.
+- North-west: (138, 138)
+- North-east: (3958, 138)
+- South-west: (138, 3958)
+
+These image points correspond to the shared Fallout world-coordinate anchors in `MapCoordinateTransform.swift`. Do not crop, resize, or recompress the texture without recalibrating the anchors and updating the coordinate-transform tests.
+
+The app overlays live player and location markers on this texture when the Fallout: London world profile is selected. The local-map snapshot is a separate view.
