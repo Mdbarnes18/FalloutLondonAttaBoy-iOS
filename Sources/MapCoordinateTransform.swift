@@ -31,7 +31,7 @@ struct MapCoordinateTransform {
         northEastImage: .init(x: 3_958, y: 138),
         southWestImage: .init(x: 138, y: 3_958),
         imageWidth: 4_096,
-        imageHeight: 4_096
+        imageHeight: 4_093
     )
 
     var worldBounds: (minX: Double, maxX: Double, minY: Double, maxY: Double) {
