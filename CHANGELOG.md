@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.07 — 2026-12-12
+
+- Fix iOS offline map textures not appearing: move the Maps folder reference into XcodeGen's target sources with the Resources build phase, avoiding a silent XcodeGen resource omission when multiple/nested source paths are configured.
+- Add an iOS packaging gate that checks all seven expected London and Commonwealth map image files exist in the built .app bundle before creating the IPA.
+- Keep the existing London/Commonwealth map profiles, filenames, and runtime bundle paths unchanged.
+
 ## 1.06 — 2026-12-12
 
 - Add offline Fallout 4 Commonwealth world-map textures alongside the existing Fallout: London map, with a persistent London / Commonwealth world selector.
