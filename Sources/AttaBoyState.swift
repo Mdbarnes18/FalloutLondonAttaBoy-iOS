@@ -142,7 +142,10 @@ final class AttaBoyState: ObservableObject {
     }
 
     init() {
-        selectedMapProfileID = UserDefaults.standard.string(forKey: "mapProfile_\(gameWorld.rawValue)") ?? MapTextureProfile.defaultProfileID(for: gameWorld)
+        // Resolve the persisted world into a local value before accessing self;
+        // all stored properties must be initialized before reading gameWorld.
+        let initialWorld = GameWorld(rawValue: UserDefaults.standard.string(forKey: "gameWorld") ?? "") ?? .london
+        selectedMapProfileID = UserDefaults.standard.string(forKey: "mapProfile_\(initialWorld.rawValue)") ?? MapTextureProfile.defaultProfileID(for: initialWorld)
         completedQuestIDs = Set(UserDefaults.standard.stringArray(forKey: "completedQuestIDs") ?? [])
         equippedItemIDs = Set(UserDefaults.standard.stringArray(forKey: "equippedItemIDs") ?? ["service-rifle", "leather-coat"])
 
