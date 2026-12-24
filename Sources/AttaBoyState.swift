@@ -286,12 +286,17 @@ final class AttaBoyState: ObservableObject {
 
     func clearDataUpdateLog() { dataUpdateLog.removeAll() }
 
+    private let logFormatter = ISO8601DateFormatter()
+
     private func appendDataUpdateLog(_ message: String) {
-        let stamp = ISO8601DateFormatter().string(from: Date())
-        dataUpdateLog.append("\(stamp): \(message)")
-        if dataUpdateLog.count > 10_000 {
-            dataUpdateLog.removeFirst(dataUpdateLog.count - 10_000)
-        }
+        appendLogBatch([message])
+    }
+
+    private func appendLogBatch(_ lines: [String]) {
+        guard !lines.isEmpty else { return }
+        let stamp = logFormatter.string(from: Date())
+        let fresh = lines.suffix(10_000).map { "\(stamp): \($0)" }
+        dataUpdateLog = Array(dataUpdateLog.suffix(10_000 - fresh.count)) + fresh
     }
 
     var diagnosticExportText: String {
@@ -541,7 +546,7 @@ final class AttaBoyState: ObservableObject {
 
         let events = database.apply(update, includeEvents: dataUpdateLoggerEnabled)
         if dataUpdateLoggerEnabled {
-            events.forEach(appendDataUpdateLog)
+            appendLogBatch(events)
         }
         switch update {
         case .data(let data):

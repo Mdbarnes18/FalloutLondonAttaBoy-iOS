@@ -47,9 +47,9 @@ struct LondonMapView: View {
                 TwinPanels {
                     viewport
                     HStack {
-                        Button("−") { scale = max(1, scale / 1.5) }
+                        Button("−") { scale = max(1, scale / 1.5) }.disabled(scale <= 1)
                         Button("RESET") { resetView() }
-                        Button("+") { scale = min(8, scale * 1.5) }
+                        Button("+") { scale = min(8, scale * 1.5) }.disabled(scale >= 8)
                     }
                 } second: {
                     PipPanel(title: "PLAYER POSITION") {
@@ -71,6 +71,7 @@ struct LondonMapView: View {
             Button("TRAVEL", role: .destructive) { if let selection { state.fastTravel(to: selection) } }
             Button("CANCEL", role: .cancel) {}
         }
+        .onChange(of: scale) { _, value in if value <= 1 { pan = .zero } }
         .onChange(of: mode) { _, _ in resetView() }
         .onChange(of: selectedID) { _, _ in note = UserDefaults.standard.string(forKey: noteKey) ?? "" }
         .task(id: state.worldName + profile.id) {

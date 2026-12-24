@@ -69,6 +69,16 @@ final class ConnectionService {
     private var lastKeepAlive = Date()
     private var accepted = false
     private var live = false
+    private let discoveryPort: UInt16
+    private let gamePort: NWEndpoint.Port
+    private let discoverTargets: () -> (broadcasts: [UInt32], peers: [UInt32])
+
+    init(discoveryPort: UInt16 = 28000, gamePort: NWEndpoint.Port = 27000,
+         targets: @escaping () -> (broadcasts: [UInt32], peers: [UInt32]) = Discovery.targets) {
+        self.discoveryPort = discoveryPort
+        self.gamePort = gamePort
+        self.discoverTargets = targets
+    }
 
     func start(id: UUID, manual: String?, saved: String?) {
         queue.async { [weak self] in
@@ -174,7 +184,8 @@ final class ConnectionService {
         discoverySource = source
         source.resume()
 
-        let destinations = Discovery.targets()
+        let destinations = discoverTargets()
+        let port = discoveryPort.bigEndian
         let body = Data(#"{"cmd": "autodiscover"}"#.utf8)
         var sent = false
         func probe(_ address: UInt32) {
@@ -182,7 +193,7 @@ final class ConnectionService {
             to.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
             to.sin_family = sa_family_t(AF_INET)
             to.sin_addr.s_addr = address.bigEndian
-            to.sin_port = UInt16(28000).bigEndian
+            to.sin_port = port
             let result = body.withUnsafeBytes { bytes in
                 withUnsafePointer(to: &to) { p in
                     p.withMemoryRebound(to: sockaddr.self, capacity: 1) {
@@ -215,7 +226,7 @@ final class ConnectionService {
         reset()
         currentHost = host
         onStateChange?(intent, .connecting, host)
-        let tcp = NWConnection(host: NWEndpoint.Host(host), port: 27000, using: .tcp)
+        let tcp = NWConnection(host: NWEndpoint.Host(host), port: gamePort, using: .tcp)
         connection = tcp
         tcp.stateUpdateHandler = { [weak self, weak tcp] state in
             guard let self, let tcp, self.connection === tcp else { return }
@@ -254,7 +265,7 @@ final class ConnectionService {
 
     private func decode(_ tcp: NWConnection) {
         var consumed = 0
-        defer { if consumed > 0 && connection === tcp { receiveBuffer.removeSubrange(0..<consumed) } }
+        defer { if consumed > 0 && connection === tcp { receiveBuffer = Data(receiveBuffer.dropFirst(consumed)) } }
         while receiveBuffer.count - consumed >= 5 {
             let size = receiveBuffer.withUnsafeBytes {
                 Int(UInt32(littleEndian: $0.loadUnaligned(fromByteOffset: consumed, as: UInt32.self)))

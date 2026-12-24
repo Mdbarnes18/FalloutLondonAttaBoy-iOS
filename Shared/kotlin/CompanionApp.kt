@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.*
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.TextOverflow
@@ -128,7 +130,8 @@ internal fun Toggle(label: String, value: Boolean, change: (Boolean) -> Unit) {
 internal fun CompanionApp(s: Session, permitted: Boolean, permission: () -> Unit) {
     val device = s.device
     var boot by remember { mutableStateOf(true) }
-    val first = remember { FocusRequester() }
+    val inputMode = LocalInputModeManager.current
+    val tabs = remember { MainTab.entries.map { FocusRequester() } }
     DisposableEffect(s.retry, permitted) {
         if (s.demo || permitted) s.start() else s.link = LinkStatus("Allow local network access to find your game", error = true)
         onDispose { s.stop() }
@@ -151,7 +154,13 @@ internal fun CompanionApp(s: Session, permitted: Boolean, permission: () -> Unit
                         Print("With thanks to Bethesda and Team FOLON", Pale, 12)
                     }
                 } else {
-                    LaunchedEffect(Unit) { if (device.tv) first.requestFocus() }
+                    LaunchedEffect(s.tab, s.settings) {
+                        if (device.tv && !s.settings) {
+                            inputMode.requestInputMode(InputMode.Keyboard)
+                            withFrameNanos { }
+                            tabs[s.tab.ordinal].requestFocus()
+                        }
+                    }
                     Column(Modifier.widthIn(max = 1240.dp).fillMaxSize().drawWithContent {
                         drawContent()
                         if (s.scanlines) {
@@ -196,7 +205,10 @@ internal fun CompanionApp(s: Session, permitted: Boolean, permission: () -> Unit
                         Row(Modifier.fillMaxWidth().focusGroup(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                             MainTab.entries.forEachIndexed { index, tab ->
                                 val selected = tab == s.tab && !s.settings
-                                val mod = if (index == 0) Modifier.focusRequester(first) else Modifier
+                                val mod = Modifier.focusRequester(tabs[index]).focusProperties {
+                                    if (index > 0) left = tabs[index - 1]
+                                    if (index < tabs.lastIndex) right = tabs[index + 1]
+                                }
                                 Column(mod.weight(1f).control(true, selected) {
                                     s.feedback()
                                     s.tab = tab

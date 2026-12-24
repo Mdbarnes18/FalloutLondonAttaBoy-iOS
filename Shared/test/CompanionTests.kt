@@ -87,6 +87,27 @@ class CompanionTests {
         }
     }
 
+    @Test fun rotatedLocalMapProjection() {
+        val map = PipboyLocalMapUpdate(1, 1, 100f to 100f, 100f to 300f, 50f to 100f, ByteArray(1))
+        assertEquals(0.25 to 0.5, localPoint(map, 75.0, 150.0))
+        assertNull(localPoint(map, -20.0, 150.0))
+        assertNull(localPoint(map.copy(southWest = map.northEast), 100.0, 105.0))
+    }
+
+    @Test fun largeLoggedBatchStaysBounded() {
+        val db = PipboyDatabase().apply { loggingEnabled = true }
+        val children = (2L..12_001L).toList()
+        db.apply(PipboyUpdate.Data(listOf(
+            PipboyRecord.Object(0, listOf("Entries" to 1L), emptyList()),
+            PipboyRecord.Array(1, children)
+        ) + children.map { PipboyRecord.Value(it, PipboyValue.Int32(it.toInt())) }))
+        assertEquals(10_000, db.updateLog.size)
+        assertTrue(db.updateLog.last().contains("Entries[11999]"))
+        db.apply(PipboyUpdate.Data(listOf(PipboyRecord.Value(2, PipboyValue.Int32(5)))))
+        assertEquals(10_000, db.updateLog.size)
+        assertTrue(db.updateLog.last().contains("Entries[0]"))
+    }
+
     @Test fun oneTreatmentPerEpisode() {
         val controller = MedicalController()
         val low = PlayerState(hp = 10.0, maxHp = 100.0)

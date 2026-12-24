@@ -25,7 +25,7 @@ Android, Android TV, Fire TV, Windows and Linux compile the same Compose screens
 - The Swift tests read both bundled data samples and exercise the packet decoder, discovery replies and map transforms. The simulator opens the demo and records its screen.
 - Android tests run for both product flavors. The emulator installs each APK and checks the status screen. Direction and Select keys must open MAP in the TV app.
 - Windows tests unpack and start the EXE and ZIP clients independently.
-- Linux tests launch the AppImage, open every tab and Settings at two widths and upload screenshots.
+- Linux tests launch the AppImage, open every tab and Settings at two widths and upload screenshots. A second launch uses default discovery against a simulated game and checks the station ID sent from the radio screen after a dropped connection.
 - The common socket test uses a loopback game simulator. It sends irrelevant, busy and valid discovery replies, then tests frame fragmentation, keepalive and reconnection.
 
 ## Device checks still requiring a real game or hardware

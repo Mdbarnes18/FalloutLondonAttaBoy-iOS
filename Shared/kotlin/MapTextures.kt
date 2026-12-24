@@ -21,3 +21,17 @@ fun mapPoint(p: MapProfile, x: Double, y: Double, width: Int, height: Int): Pair
     val v = (y - 102400.0) / (-147456.0 - 102400.0)
     return (p.left + u * (p.right - p.left)) / width to (p.top + v * (p.bottom - p.top)) / height
 }
+
+/** Invert the two local axes. Interior maps can be rotated or mirrored. */
+internal fun localPoint(map: PipboyLocalMapUpdate, x: Double, y: Double): Pair<Double, Double>? {
+    val (ox, oy) = map.northWest
+    val ex = map.northEast.first.toDouble() - ox
+    val ey = map.northEast.second.toDouble() - oy
+    val sx = map.southWest.first.toDouble() - ox
+    val sy = map.southWest.second.toDouble() - oy
+    val determinant = ex * sy - ey * sx
+    if (kotlin.math.abs(determinant) <= 1e-6) return null
+    val u = ((x - ox) * sy - (y - oy) * sx) / determinant
+    val v = (ex * (y - oy) - ey * (x - ox)) / determinant
+    return if (u in 0.0..1.0 && v in 0.0..1.0) u to v else null
+}

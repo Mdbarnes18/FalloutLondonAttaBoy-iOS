@@ -70,6 +70,11 @@ jobs:
           app=$(find "$GITHUB_WORKSPACE" -maxdepth 1 -name 'Fallout Companion-*.AppImage' -print -quit)
           chmod +x "$app"
           xvfb-run -a -s "-screen 0 1440x1050x24" bash ../scripts/smoke_linux.sh "$app"
+      - name: Discover a simulated game, reconnect and send a radio request
+        timeout-minutes: 3
+        run: |
+          app=$(find "$GITHUB_WORKSPACE" -maxdepth 1 -name "Fallout Companion-*.AppImage" -print -quit)
+          xvfb-run -a -s "-screen 0 1440x1050x24" python3 ../scripts/smoke_link.py "$app"
       - name: Save demo screenshots
         if: always()
         uses: actions/upload-artifact@v4

@@ -319,6 +319,11 @@ internal class Session(val device: Device, private val scope: CoroutineScope, st
 
     fun feedback() = device.feedback(sound, haptics)
 
+    fun clearLog() {
+        val data = db
+        scope.launch { lock.withLock { data.clearUpdateLog() } }
+    }
+
     suspend fun browse(): List<Pair<String, String>> = withContext(Dispatchers.Default) {
         lock.withLock { db.flattenedValues().map { it.key to it.value.displayText() }.sortedBy { it.first } }
     }

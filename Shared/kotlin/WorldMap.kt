@@ -2,6 +2,7 @@ package com.falloutlondon.companion
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -64,7 +65,7 @@ internal fun WorldMap(s: Session) {
                 .pointerInput(local, profile) {
                     detectTransformGestures { _, offset, factor, _ ->
                         zoom = (zoom * factor).coerceIn(1f, 8f)
-                        pan += offset
+                        pan = if (zoom == 1f) Offset.Zero else pan + offset
                     }
                 }, contentAlignment = Alignment.Center) {
                 val texture = result?.getOrNull()
@@ -74,7 +75,19 @@ internal fun WorldMap(s: Session) {
                     texture == null -> Print("Map unavailable · ${profile.file}", Danger)
                     else -> Canvas(Modifier.aspectRatio(texture.width.toFloat() / texture.height).graphicsLayer {
                         scaleX = zoom; scaleY = zoom
-                        translationX = pan.x; translationY = pan.y
+                        val boundX = size.width * (zoom - 1f) / 2f
+                        val boundY = size.height * (zoom - 1f) / 2f
+                        translationX = pan.x.coerceIn(-boundX, boundX)
+                        translationY = pan.y.coerceIn(-boundY, boundY)
+                    }.pointerInput(places, texture, local) {
+                        if (!local) detectTapGestures { location ->
+                            fun distance(item: Location): Float {
+                                val (u,v) = mapPoint(profile, item.x, item.y, texture.width, texture.height)
+                                return (location - Offset((size.width * u).toFloat(), (size.height * v).toFloat())).getDistance()
+                            }
+                            val nearest = places.minByOrNull(::distance)
+                            if (nearest != null && distance(nearest) * zoom <= 22.dp.toPx()) chosen = nearest.id
+                        }
                     }) {
                         drawImage(texture.image, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
                         fun point(x: Double, y: Double): Offset {
@@ -93,16 +106,25 @@ internal fun WorldMap(s: Session) {
                                 drawCircle(Amber, 7.dp.toPx() / zoom, center)
                                 drawCircle(Color.White, 3.dp.toPx() / zoom, center)
                             }
+                        } else if (snapshot != null && position != null) {
+                            localPoint(snapshot, position.first, position.second)?.let { (u,v) ->
+                                val center = Offset((u * size.width).toFloat(), (v * size.height).toFloat())
+                                drawCircle(Night, 8.dp.toPx() / zoom, center)
+                                drawCircle(Amber, 6.dp.toPx() / zoom, center)
+                            }
                         }
                     }
                 }
             }
             Strip {
-                Action("−", zoom > 1f) { zoom = (zoom / 1.5f).coerceAtLeast(1f) }
+                Action("−", zoom > 1f) {
+                    zoom = (zoom / 1.5f).coerceAtLeast(1f)
+                    if (zoom == 1f) pan = Offset.Zero
+                }
                 Action("RESET") { zoom = 1f; pan = Offset.Zero }
                 Action("+", zoom < 8f) { zoom = (zoom * 1.5f).coerceAtMost(8f) }
                 listOf("←" to Offset(60f,0f), "↑" to Offset(0f,60f), "↓" to Offset(0f,-60f), "→" to Offset(-60f,0f)).forEach {
-                    Action(it.first) { pan += it.second }
+                    Action(it.first, zoom > 1f) { pan += it.second }
                 }
             }
         }, {

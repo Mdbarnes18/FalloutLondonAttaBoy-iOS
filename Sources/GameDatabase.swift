@@ -13,8 +13,10 @@ final class PipboyDatabase {
     private(set) var nodes: [UInt32: Node] = [:]
     private(set) var rootID: UInt32 = 0
     private(set) var localMap: PipboyLocalMapUpdate?
+    private var eventPaths = [UInt32: String]()
 
     func reset() {
+        eventPaths.removeAll()
         nodes.removeAll()
         rootID = 0
         localMap = nil
@@ -119,7 +121,12 @@ final class PipboyDatabase {
         var events: [String] = []
         switch update {
         case .data(let data):
+            // Index the graph once per batch. A path search per field freezes
+            // the interface on a full save with diagnostics enabled.
+            eventPaths = [rootID: "ROOT"]
+            indexPaths(rootID, depth: 0)
             for record in data.records { events.append(contentsOf: apply(record, includeEvent: true)) }
+            eventPaths.removeAll(keepingCapacity: false)
         case .localMap(let map):
             localMap = map
             events.append("Updated Local Map: \(map.width)x\(map.height)")
@@ -166,6 +173,11 @@ final class PipboyDatabase {
             let n = node(id)
             n.objectChildren = [:]
             n.arrayChildren = children
+            if includeEvent {
+                for (index, child) in children.enumerated() where child != rootID {
+                    eventPaths[child] = "\(path)[\(index)]"
+                }
+            }
             n.value = nil
             return includeEvent ? ["\(action) Record(\(id)): \(path) => array( \(children.count) children )"] : []
         case .object(let id, let added, let removed):
@@ -183,6 +195,9 @@ final class PipboyDatabase {
             for item in added {
                 let action = includeEvent ? (nodes[item.nodeID] == nil ? "New" : "Updated") : ""
                 n.objectChildren[item.key] = item.nodeID
+                if includeEvent && item.nodeID != rootID {
+                    eventPaths[item.nodeID] = id == rootID ? item.key : "\(path).\(item.key)"
+                }
                 if includeEvent { events.append("\(action) Record(\(item.nodeID)): \(path).\(item.key) => object child") }
             }
             n.value = nil
@@ -191,21 +206,18 @@ final class PipboyDatabase {
         }
     }
 
-    private func pathForNode(_ target: UInt32) -> String? {
-        var visited = Set<UInt32>()
-        func walk(_ id: UInt32, _ path: String, _ depth: Int) -> String? {
-            if id == target { return path.isEmpty ? "ROOT" : path }
-            guard depth < 64, visited.insert(id).inserted, let current = nodes[id] else { return nil }
-            for (key, childID) in current.objectChildren {
-                let childPath = path.isEmpty ? key : "\(path).\(key)"
-                if let found = walk(childID, childPath, depth + 1) { return found }
-            }
-            for (index, childID) in current.arrayChildren.enumerated() {
-                if let found = walk(childID, "\(path)[\(index)]", depth + 1) { return found }
-            }
-            return nil
+    private func pathForNode(_ target: UInt32) -> String? { eventPaths[target] }
+
+    private func indexPaths(_ id: UInt32, depth: Int) {
+        guard depth < 64, let current = nodes[id], let path = eventPaths[id] else { return }
+        for (key, child) in current.objectChildren where eventPaths[child] == nil {
+            eventPaths[child] = id == rootID ? key : "\(path).\(key)"
+            indexPaths(child, depth: depth + 1)
         }
-        return walk(rootID, "", 0)
+        for (index, child) in current.arrayChildren.enumerated() where eventPaths[child] == nil {
+            eventPaths[child] = "\(path)[\(index)]"
+            indexPaths(child, depth: depth + 1)
+        }
     }
 
     func value<T>(_ path: String, as type: T.Type = T.self) -> T? {

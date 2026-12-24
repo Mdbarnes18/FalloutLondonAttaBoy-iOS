@@ -13,7 +13,7 @@ With thanks to **Bethesda** and **Team FOLON**. This is an independent fan proje
 1. Enable the companion service in the game settings. Restart the game if needed and open a save.
 2. Put the PC and the companion on the same trusted home network. Allow local network access when prompted.
 3. Open **Fallout Companion**. In **Settings**, choose **London** or **Commonwealth**. Discovery starts automatically when demo mode is off.
-4. Look for **Live Data** before sending commands. To connect directly, enter the PC's LAN IP in **Game Link**. For a desktop client on the game PC, try **127.0.0.1**.
+4. Look for **Live Data** before sending commands. To connect directly, enter the PC's LAN IP in **Game Link**. The desktop app also tries **127.0.0.1** on the game PC when discovery is silent and no address is saved.
 
 **Demo / Saved Data** uses that world's last saved snapshot or an included sample. This mode is read-only. Each world remembers its own PC, snapshot and map style. Use **Forget PC** for an outdated address and **Clear Snapshot** to remove saved game data. Desktop users can launch with `--demo` to try the app offline.
 

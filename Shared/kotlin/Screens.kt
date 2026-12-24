@@ -230,7 +230,7 @@ internal fun DataBrowser(s: Session) {
         Print("Full exports may include private save, character and quest data. Review before sharing.", Muted, 12)
         if (log) {
             Toggle("RECORD UPDATES", s.logging) { s.logging = it }
-            Action("CLEAR LOG") { s.db.clearUpdateLog() }
+            Action("CLEAR LOG") { s.clearLog() }
         } else Strip {
             Action("ALL", selected = segment.isBlank()) { segment = "" }
             s.game.roots.forEach { root -> Action(root.uppercase(), selected = segment == root) { segment = root } }

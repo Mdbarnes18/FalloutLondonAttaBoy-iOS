@@ -139,34 +139,39 @@ class PipboyDatabase {
     var loggingEnabled: Boolean = false
     val updateLog = mutableStateListOf<String>()
 
+    private val logTime = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", java.util.Locale.US)
+    private val paths = mutableMapOf<Long, String>()
+    private var pendingLog: MutableList<String>? = null
+
     private fun appendLog(message: String) {
         if (!loggingEnabled) return
-        val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", java.util.Locale.US)
-            .format(java.util.Date())
-        updateLog.add("$stamp: $message")
-        if (updateLog.size > 10_000) updateLog.removeAt(0)
+        val pending = pendingLog
+        if (pending != null) pending.add(message) else flushLog(listOf(message))
+    }
+
+    private fun flushLog(messages: List<String>) {
+        if (messages.isEmpty()) return
+        val stamp = logTime.format(java.util.Date())
+        val lines = messages.takeLast(10_000).map { "$stamp: $it" }
+        val excess = updateLog.size + lines.size - 10_000
+        if (excess > 0) updateLog.subList(0, excess).clear()
+        updateLog.addAll(lines)
     }
 
     fun logConnectionEvent(message: String) = appendLog(message)
     fun clearUpdateLog() { updateLog.clear() }
 
-    private fun pathForNode(target: Long): String? {
-        val visited = mutableSetOf<Long>()
-        fun walk(id: Long, path: String, depth: Int): String? {
-            if (id == target) return path.ifEmpty { "ROOT" }
-            if (depth > 64 || !visited.add(id)) return null
-            val current = nodes[id] ?: return null
-            for ((key, child) in current.objectChildren) {
-                val found = walk(child, if (path.isEmpty()) key else "$path.$key", depth + 1)
-                if (found != null) return found
-            }
-            current.arrayChildren.forEachIndexed { index, child ->
-                val found = walk(child, "$path[$index]", depth + 1)
-                if (found != null) return found
-            }
-            return null
+    private fun pathForNode(target: Long): String? = paths[target]
+
+    // One traversal per diagnostics batch, including cyclic graphs.
+    private fun indexPaths(id: Long, path: String, depth: Int) {
+        if (depth > 64 || id in paths) return
+        paths[id] = path
+        val current = nodes[id] ?: return
+        for ((key, child) in current.objectChildren) {
+            indexPaths(child, if (id == 0L) key else "$path.$key", depth + 1)
         }
-        return walk(0L, "", 0)
+        current.arrayChildren.forEachIndexed { index, child -> indexPaths(child, "$path[$index]", depth + 1) }
     }
 
     private fun valueType(value: PipboyValue): String = when (value) {
@@ -200,7 +205,18 @@ class PipboyDatabase {
 
     fun apply(update: PipboyUpdate) {
         when (update) {
-            is PipboyUpdate.Data -> update.records.forEach(::apply)
+            is PipboyUpdate.Data -> if (!loggingEnabled) update.records.forEach(::apply) else {
+                val batch = mutableListOf<String>()
+                pendingLog = batch
+                try {
+                    indexPaths(0L, "ROOT", 0)
+                    update.records.forEach(::apply)
+                    flushLog(batch)
+                } finally {
+                    pendingLog = null
+                    paths.clear()
+                }
+            }
             is PipboyUpdate.LocalMap -> {
                 localMap = update.map
                 appendLog("Updated Local Map: ${update.map.width}x${update.map.height}")
@@ -227,6 +243,9 @@ class PipboyDatabase {
                 val action = if (nodes[record.nodeId] == null) "New" else "Updated"
                 val path = if (loggingEnabled) pathForNode(record.nodeId) ?: "node${record.nodeId}" else ""
                 node(record.nodeId).apply { objectChildren.clear(); arrayChildren = record.children; value = null }
+                if (loggingEnabled) record.children.forEachIndexed { index, child ->
+                    if (child != 0L) paths[child] = "$path[$index]"
+                }
                 if (loggingEnabled) appendLog("$action Record(${record.nodeId}): $path => array( ${record.children.size} children )")
             }
             is PipboyRecord.Object -> {
@@ -241,6 +260,7 @@ class PipboyDatabase {
                 record.added.forEach { (key, id) ->
                     val action = if (nodes[id] == null) "New" else "Updated"
                     n.objectChildren[key] = id
+                    if (loggingEnabled && id != 0L) paths[id] = if (record.nodeId == 0L) key else "$path.$key"
                     if (loggingEnabled) appendLog("$action Record($id): $path.$key => object child")
                 }
                 appendLog("Updated Record(${record.nodeId}): $path => object( +${record.added.size}/-${record.removed.size} )")
