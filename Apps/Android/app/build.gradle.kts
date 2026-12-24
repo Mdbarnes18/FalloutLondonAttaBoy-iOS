@@ -42,8 +42,8 @@ android {
     sourceSets["test"].kotlin.srcDir("../../../Shared/test")
     sourceSets["main"].assets.srcDir("../../../Assets/Maps")
     sourceSets["main"].assets.srcDir("../../../Assets/Demo")
-    sourceSets["main"].res.srcDir(layout.buildDirectory.dir("generated/companion/main"))
-    sourceSets["tv"].res.srcDir(layout.buildDirectory.dir("generated/companion/tv"))
+    sourceSets["main"].res.srcDir(layout.buildDirectory.dir("generated/companion/main").get().asFile)
+    sourceSets["tv"].res.srcDir(layout.buildDirectory.dir("generated/companion/tv").get().asFile)
     val prepareCompanionResources = tasks.register<Sync>("prepareCompanionResources") {
         into(layout.buildDirectory.dir("generated/companion"))
         from("../../../Assets/Branding/FalloutCompanion.png") {
