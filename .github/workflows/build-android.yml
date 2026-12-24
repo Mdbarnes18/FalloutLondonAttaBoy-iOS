@@ -1,10 +1,10 @@
-name: Build Fallout London Companion Android
+name: Build Fallout Companion Android
 
 on:
   push:
     branches: [dev, main]
   pull_request:
-    branches: [main]
+    branches: [dev, main]
   workflow_dispatch:
 
 concurrency:
@@ -37,20 +37,49 @@ jobs:
         run: |
           mkdir -p dist
           cp "app/build/outputs/apk/mobile/debug/app-mobile-debug.apk" \
-            "dist/Fallout-London-Companion-Android-Mobile.apk"
+            "dist/Fallout-Companion-Android-Mobile.apk"
       - name: Name TV APK
         run: |
           cp "app/build/outputs/apk/tv/debug/app-tv-debug.apk" \
-            "dist/ATTA-Boy-Android-TV-Fire-TV.apk"
+            "dist/Fallout-Companion-Android-TV-Fire-TV.apk"
+      - name: Verify both APKs contain all seven world maps
+        run: |
+          for apk in dist/*.apk; do
+            unzip -Z1 "$apk" > "$RUNNER_TEMP/apk.txt"
+            for image in ../Assets/Maps/*/*.{png,jpg}; do
+              [ -f "$image" ] || continue
+              grep -Fx "assets/${image#../Assets/Maps/}" "$RUNNER_TEMP/apk.txt"
+            done
+          done
       - name: Upload mobile APK
         uses: actions/upload-artifact@v4
         with:
-          name: Fallout-London-Companion-android-mobile-apk
-          path: Android/dist/Fallout-London-Companion-Android-Mobile.apk
+          name: Fallout-Companion-android-mobile-apk
+          path: Android/dist/Fallout-Companion-Android-Mobile.apk
           if-no-files-found: error
       - name: Upload TV APK
         uses: actions/upload-artifact@v4
         with:
-          name: ATTA-Boy-android-tv-fire-tv-apk
-          path: Android/dist/ATTA-Boy-Android-TV-Fire-TV.apk
+          name: Fallout-Companion-android-tv-fire-tv-apk
+          path: Android/dist/Fallout-Companion-Android-TV-Fire-TV.apk
           if-no-files-found: error
+      - name: Enable KVM for the test emulator
+        run: |
+          sudo chown "$(id -u)" /dev/kvm
+      - name: Open mobile and TV on an emulator and test remote navigation
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 14
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          profile: pixel_6
+          script: bash scripts/smoke_android.sh
+      - name: Upload Android demo screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fallout-Companion-android-screens
+          path: screens/*.png
+          if-no-files-found: warn

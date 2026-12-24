@@ -1,4 +1,4 @@
-name: Release Fallout London Companion
+name: Release Fallout Companion
 
 on:
   push:
@@ -28,15 +28,15 @@ jobs:
         run: |
           set -euo pipefail
           workflows=(
-            "Build Fallout London Companion IPA"
-            "Build Fallout London Companion Android"
-            "Build Fallout London Companion Windows"
-            "Build Fallout London Companion Linux"
+            "build-unsigned-ipa.yml"
+            "build-android.yml"
+            "build-windows.yml"
+            "build-linux.yml"
           )
           for attempt in $(seq 1 180); do
             pending=0
             for workflow in "${workflows[@]}"; do
-              result="$(gh run list --repo "$REPO" --workflow "$workflow" --commit "$SHA" --limit 1 --json databaseId,status,conclusion --jq '.[0] // {}')"
+              result="$(gh run list --repo "$REPO" --workflow "$workflow" --commit "$SHA" --event push --branch dev --limit 1 --json databaseId,status,conclusion --jq '.[0] // {}')"
               status="$(jq -r '.status // empty' <<< "$result")"
               conclusion="$(jq -r '.conclusion // empty' <<< "$result")"
               run_id="$(jq -r '.databaseId // empty' <<< "$result")"
@@ -72,10 +72,10 @@ jobs:
             echo "release_ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          ios_run="$(gh run list --repo "$REPO" --workflow "Build Fallout London Companion IPA" --commit "$SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
-          android_run="$(gh run list --repo "$REPO" --workflow "Build Fallout London Companion Android" --commit "$SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
-          windows_run="$(gh run list --repo "$REPO" --workflow "Build Fallout London Companion Windows" --commit "$SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
-          linux_run="$(gh run list --repo "$REPO" --workflow "Build Fallout London Companion Linux" --commit "$SHA" --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+          ios_run="$(gh run list --repo "$REPO" --workflow "build-unsigned-ipa.yml" --commit "$SHA" --event push --branch dev --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+          android_run="$(gh run list --repo "$REPO" --workflow "build-android.yml" --commit "$SHA" --event push --branch dev --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+          windows_run="$(gh run list --repo "$REPO" --workflow "build-windows.yml" --commit "$SHA" --event push --branch dev --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
+          linux_run="$(gh run list --repo "$REPO" --workflow "build-linux.yml" --commit "$SHA" --event push --branch dev --status success --limit 1 --json databaseId --jq '.[0].databaseId')"
           for value in "$ios_run" "$android_run" "$windows_run" "$linux_run"; do
             if [[ -z "$value" || "$value" == "null" ]]; then
               echo "release_ready=false" >> "$GITHUB_OUTPUT"
@@ -85,7 +85,7 @@ jobs:
           version="$(gh api "repos/$REPO/contents/VERSION?ref=$SHA" --jq '.content' | base64 -d | tr -d '\r\n')"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if gh release view "$version" --repo "$REPO" >/dev/null 2>&1; then
-            echo "Version $version is already published; this is a safe no-op or metadata-recovery run."
+            echo "Version $version is already published. Leaving new changes under Unreleased."
             echo "release_exists=true" >> "$GITHUB_OUTPUT"
             echo "release_ready=false" >> "$GITHUB_OUTPUT"
             exit 0
@@ -136,16 +136,16 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
 
-      - name: Enforce cross-platform UI parity release gate
+      - name: Read release readiness
+        id: review
         if: steps.builds.outputs.release_ready == 'true'
         run: |
-          set -euo pipefail
-          if ! grep -Fq '<!-- RELEASE_PARITY_STATUS: READY -->' Documentation/PLATFORM_UI_PARITY.md; then
-            echo "::error::Release blocked: cross-platform UI parity has not been signed off."
-            echo "Complete Documentation/PLATFORM_UI_PARITY.md for iOS, Android mobile, Android TV/Fire TV, Windows, and Linux before publishing."
-            exit 1
+          if grep -Fxq '<!-- RELEASE_PARITY_STATUS: READY -->' Documentation/PLATFORM_UI_PARITY.md; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Development build only. See Documentation/PLATFORM_UI_PARITY.md for outstanding checks. No release or version change." >> "$GITHUB_STEP_SUMMARY"
           fi
-          echo "Cross-platform UI parity sign-off found."
 
       - name: Download platform artifacts
         if: steps.builds.outputs.release_ready == 'true'
@@ -159,11 +159,11 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p release/ios release/android/mobile release/android/tv release/windows release/linux
-          gh run download "$IOS_RUN" --repo "$REPO" --name Fallout-London-Companion-ipa --dir release/ios
-          gh run download "$ANDROID_RUN" --repo "$REPO" --name Fallout-London-Companion-android-mobile-apk --dir release/android/mobile
-          gh run download "$ANDROID_RUN" --repo "$REPO" --name ATTA-Boy-android-tv-fire-tv-apk --dir release/android/tv
-          gh run download "$WINDOWS_RUN" --repo "$REPO" --name Fallout-London-Companion-windows --dir release/windows
-          gh run download "$LINUX_RUN" --repo "$REPO" --name Fallout-London-Companion-linux --dir release/linux
+          gh run download "$IOS_RUN" --repo "$REPO" --name Fallout-Companion-ipa --dir release/ios
+          gh run download "$ANDROID_RUN" --repo "$REPO" --name Fallout-Companion-android-mobile-apk --dir release/android/mobile
+          gh run download "$ANDROID_RUN" --repo "$REPO" --name Fallout-Companion-android-tv-fire-tv-apk --dir release/android/tv
+          gh run download "$WINDOWS_RUN" --repo "$REPO" --name Fallout-Companion-windows --dir release/windows
+          gh run download "$LINUX_RUN" --repo "$REPO" --name Fallout-Companion-linux --dir release/linux
 
       - name: Normalize release filenames and verify package set
         if: steps.builds.outputs.release_ready == 'true'
@@ -182,17 +182,17 @@ jobs:
             cp "${matches[0]}" "release/$destination"
             test -s "release/$destination"
           }
-          pick release/ios '*.ipa' "Fallout-London-Companion-$VERSION-iOS-unsigned.ipa"
-          pick release/android/mobile '*.apk' "Fallout-London-Companion-$VERSION-Android-Mobile.apk"
-          pick release/android/tv '*.apk' "Fallout-London-Companion-$VERSION-Android-TV-Fire-TV.apk"
-          pick release/windows '*.msi' "Fallout-London-Companion-$VERSION-Windows-Installer.msi"
-          pick release/windows '*.exe' "Fallout-London-Companion-$VERSION-Windows-Portable.exe"
-          pick release/windows '*.zip' "Fallout-London-Companion-$VERSION-Windows-Portable.zip"
-          pick release/linux '*.AppImage' "Fallout-London-Companion-$VERSION-Linux-x86_64.AppImage"
-          pick release/linux '*.deb' "Fallout-London-Companion-$VERSION-Linux-amd64.deb"
-          pick release/linux '*.rpm' "Fallout-London-Companion-$VERSION-Linux-x86_64.rpm"
-          pick release/linux '*.flatpak' "Fallout-London-Companion-$VERSION-Linux.flatpak"
-          (cd release && sha256sum Fallout-London-Companion-"$VERSION"-* > "SHA256SUMS-$VERSION.txt")
+          pick release/ios '*.ipa' "Fallout-Companion-$VERSION-iOS-unsigned.ipa"
+          pick release/android/mobile '*.apk' "Fallout-Companion-$VERSION-Android-Mobile.apk"
+          pick release/android/tv '*.apk' "Fallout-Companion-$VERSION-Android-TV-Fire-TV.apk"
+          pick release/windows '*.msi' "Fallout-Companion-$VERSION-Windows-Installer.msi"
+          pick release/windows '*.exe' "Fallout-Companion-$VERSION-Windows-Portable.exe"
+          pick release/windows '*.zip' "Fallout-Companion-$VERSION-Windows-Portable.zip"
+          pick release/linux '*.AppImage' "Fallout-Companion-$VERSION-Linux-x86_64.AppImage"
+          pick release/linux '*.deb' "Fallout-Companion-$VERSION-Linux-amd64.deb"
+          pick release/linux '*.rpm' "Fallout-Companion-$VERSION-Linux-x86_64.rpm"
+          pick release/linux '*.flatpak' "Fallout-Companion-$VERSION-Linux.flatpak"
+          (cd release && sha256sum Fallout-Companion-"$VERSION"-* > "SHA256SUMS-$VERSION.txt")
           test "$(find release -maxdepth 1 -type f | wc -l)" -eq 11
 
       - name: Generate versioned release notes and build manifest
@@ -232,7 +232,7 @@ jobs:
               sections.append((current_title, current_lines))
 
           matching = [(title, body) for title, body in sections
-                      if title.lower().startswith(version.lower())]
+                      if title.split() and title.split()[0] == version]
           if not matching:
               matching = [(title, body) for title, body in sections
                           if title.lower().startswith("unreleased")]
@@ -244,7 +244,7 @@ jobs:
               raise SystemExit("The selected CHANGELOG.md section is empty; refusing a changelog-free release.")
 
           packages = sorted(p for p in release_dir.iterdir()
-                            if p.is_file() and p.name.startswith(f"Fallout-London-Companion-{version}-"))
+                            if p.is_file() and p.name.startswith(f"Fallout-Companion-{version}-"))
           if len(packages) != 10:
               raise SystemExit(f"Expected 10 installable packages, found {len(packages)}.")
           checksum_file = release_dir / f"SHA256SUMS-{version}.txt"
@@ -276,7 +276,7 @@ jobs:
                                         "sha256": digest})
 
           table_text = "\n".join(table)
-          notes = f"""# Fallout London Companion {version}
+          notes = f"""# Fallout Companion {version}
 
           Coordinated four-platform release for Fallout 4 (Commonwealth) and Fallout: London.
           All installable files below were produced from the same source commit.
@@ -319,7 +319,7 @@ jobs:
           """
           (release_dir / f"CHANGELOG-{version}.md").write_text(notes, encoding="utf-8")
           manifest = {
-              "product": "Fallout London Companion",
+              "product": "Fallout Companion",
               "version": version,
               "source_commit": sha,
               "repository": repo,
@@ -337,8 +337,22 @@ jobs:
           print(f"Generated detailed notes and provenance for {len(packages)} packages.")
           PY
 
+      - name: Save all ten development packages and checksums
+        if: steps.review.outputs.publish == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fallout-Companion-${{ steps.version.outputs.version }}-test-build
+          path: |
+            release/Fallout-Companion-*
+            release/BUILD-MANIFEST-*.json
+            release/SHA256SUMS-*.txt
+            CHANGELOG.md
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Create coordinated release
-        if: steps.builds.outputs.release_ready == 'true'
+        if: steps.review.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -350,14 +364,14 @@ jobs:
             echo "Release $VERSION already exists; refusing to replace it." >&2
             exit 1
           fi
-          gh release create "$VERSION" release/Fallout-London-Companion-"$VERSION"-* release/SHA256SUMS-"$VERSION".txt release/CHANGELOG-"$VERSION".md release/BUILD-MANIFEST-"$VERSION".json \
+          gh release create "$VERSION" release/Fallout-Companion-"$VERSION"-* release/SHA256SUMS-"$VERSION".txt release/CHANGELOG-"$VERSION".md release/BUILD-MANIFEST-"$VERSION".json \
             --repo "$REPO" \
-            --title "Fallout London Companion $VERSION" \
+            --title "Fallout Companion $VERSION" \
             --notes-file release/CHANGELOG-"$VERSION".md \
             --target "$SHA"
 
       - name: Advance the next version and archive the released changelog
-        if: steps.builds.outputs.release_ready == 'true' || steps.builds.outputs.release_exists == 'true'
+        if: steps.review.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.builds.outputs.version }}
@@ -375,6 +389,10 @@ jobs:
           # Retry if a developer pushes to dev while release metadata is being advanced.
           for attempt in 1 2 3 4 5; do
             git fetch origin dev
+            if [[ "$(git rev-parse origin/dev)" != "$GITHUB_SHA" ]]; then
+              echo "::error::dev moved since publication. Preserve newer Unreleased entries for review."
+              exit 1
+            fi
             git checkout -B release-metadata origin/dev
             python3 - "$VERSION" "$NEXT_VERSION" <<'PY'
           import datetime, re, sys

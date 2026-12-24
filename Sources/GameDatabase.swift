@@ -13,19 +13,21 @@ final class PipboyDatabase {
     private(set) var nodes: [UInt32: Node] = [:]
     private(set) var rootID: UInt32 = 0
     private(set) var localMap: PipboyLocalMapUpdate?
+    private var eventPaths = [UInt32: String]()
 
     func reset() {
+        eventPaths.removeAll()
         nodes.removeAll()
         rootID = 0
         localMap = nil
     }
 
-    func snapshotData() -> Data? {
+    func snapshotWriter(to url: URL) -> () -> Void {
         let snapshot = Snapshot(
             nodes: nodes.values.map { SnapshotNode(id: $0.id, value: $0.value.map(SnapshotValue.init), objectChildren: $0.objectChildren, arrayChildren: $0.arrayChildren) },
             localMap: localMap.map { SnapshotMap($0) }
         )
-        return try? JSONEncoder().encode(snapshot)
+        return { try? JSONEncoder().encode(snapshot).write(to: url, options: .atomic) }
     }
 
     func restoreSnapshot(_ data: Data) -> Bool {
@@ -92,10 +94,10 @@ final class PipboyDatabase {
         var value: PipboyValue {
             switch kind {
             case "bool": return .bool(text == "1")
-            case "int8": return .int8(Int8(number ?? 0))
-            case "uint8": return .uint8(UInt8(number ?? 0))
-            case "int32": return .int32(Int32(number ?? 0))
-            case "uint32": return .uint32(UInt32(number ?? 0))
+            case "int8": return .int8(Int8(exactly: number ?? 0) ?? 0)
+            case "uint8": return .uint8(UInt8(exactly: number ?? 0) ?? 0)
+            case "int32": return .int32(Int32(exactly: number ?? 0) ?? 0)
+            case "uint32": return .uint32(UInt32(exactly: number ?? 0) ?? 0)
             case "float32": return .float32(Float(number ?? 0))
             case "string": return .string(text ?? "")
             default: return .null
@@ -119,7 +121,12 @@ final class PipboyDatabase {
         var events: [String] = []
         switch update {
         case .data(let data):
+            // Index the graph once per batch. A path search per field freezes
+            // the interface on a full save with diagnostics enabled.
+            eventPaths = [rootID: "ROOT"]
+            indexPaths(rootID, depth: 0)
             for record in data.records { events.append(contentsOf: apply(record, includeEvent: true)) }
+            eventPaths.removeAll(keepingCapacity: false)
         case .localMap(let map):
             localMap = map
             events.append("Updated Local Map: \(map.width)x\(map.height)")
@@ -140,7 +147,11 @@ final class PipboyDatabase {
         case .value(let id, let value):
             let action = includeEvent ? (nodes[id] == nil ? "New" : "Updated") : ""
             let path = includeEvent ? (pathForNode(id) ?? "node\(id)") : ""
-            node(id).value = value
+            let n = node(id)
+            n.objectChildren = [:]
+            n.arrayChildren = []
+            n.value = value
+            guard includeEvent else { return [] }
             let type: String
             let text: String
             switch value {
@@ -160,12 +171,19 @@ final class PipboyDatabase {
             let action = includeEvent ? (nodes[id] == nil ? "New" : "Updated") : ""
             let path = includeEvent ? (pathForNode(id) ?? "node\(id)") : ""
             let n = node(id)
+            n.objectChildren = [:]
             n.arrayChildren = children
+            if includeEvent {
+                for (index, child) in children.enumerated() where child != rootID {
+                    eventPaths[child] = "\(path)[\(index)]"
+                }
+            }
             n.value = nil
             return includeEvent ? ["\(action) Record(\(id)): \(path) => array( \(children.count) children )"] : []
         case .object(let id, let added, let removed):
             let n = node(id)
             let path = includeEvent ? (pathForNode(id) ?? "node\(id)") : ""
+            n.arrayChildren = []
             var events: [String] = []
             for childID in removed {
                 if includeEvent {
@@ -177,6 +195,9 @@ final class PipboyDatabase {
             for item in added {
                 let action = includeEvent ? (nodes[item.nodeID] == nil ? "New" : "Updated") : ""
                 n.objectChildren[item.key] = item.nodeID
+                if includeEvent && item.nodeID != rootID {
+                    eventPaths[item.nodeID] = id == rootID ? item.key : "\(path).\(item.key)"
+                }
                 if includeEvent { events.append("\(action) Record(\(item.nodeID)): \(path).\(item.key) => object child") }
             }
             n.value = nil
@@ -185,21 +206,18 @@ final class PipboyDatabase {
         }
     }
 
-    private func pathForNode(_ target: UInt32) -> String? {
-        var visited = Set<UInt32>()
-        func walk(_ id: UInt32, _ path: String, _ depth: Int) -> String? {
-            if id == target { return path.isEmpty ? "ROOT" : path }
-            guard depth < 64, visited.insert(id).inserted, let current = nodes[id] else { return nil }
-            for (key, childID) in current.objectChildren {
-                let childPath = path.isEmpty ? key : "\(path).\(key)"
-                if let found = walk(childID, childPath, depth + 1) { return found }
-            }
-            for (index, childID) in current.arrayChildren.enumerated() {
-                if let found = walk(childID, "\(path)[\(index)]", depth + 1) { return found }
-            }
-            return nil
+    private func pathForNode(_ target: UInt32) -> String? { eventPaths[target] }
+
+    private func indexPaths(_ id: UInt32, depth: Int) {
+        guard depth < 64, let current = nodes[id], let path = eventPaths[id] else { return }
+        for (key, child) in current.objectChildren where eventPaths[child] == nil {
+            eventPaths[child] = id == rootID ? key : "\(path).\(key)"
+            indexPaths(child, depth: depth + 1)
         }
-        return walk(rootID, "", 0)
+        for (index, child) in current.arrayChildren.enumerated() where eventPaths[child] == nil {
+            eventPaths[child] = "\(path)[\(index)]"
+            indexPaths(child, depth: depth + 1)
+        }
     }
 
     func value<T>(_ path: String, as type: T.Type = T.self) -> T? {
@@ -264,7 +282,7 @@ final class PipboyDatabase {
                     guard let child = nodes[current]?.objectChildren.first(where: { $0.key.caseInsensitiveCompare(base) == .orderedSame })?.value else { return nil }
                     current = child
                 }
-                guard let close = key.firstIndex(of: "]"),
+                guard let close = key.firstIndex(of: "]"), close > open,
                       let index = Int(key[key.index(after: open)..<close]),
                       index >= 0,
                       let child = nodes[current]?.arrayChildren[safe: index] else { return nil }
@@ -298,7 +316,7 @@ final class PipboyDatabase {
     }
 
     private func walk(id: UInt32, path: String, output: inout [String: PipboyValue], activePath: Set<UInt32>) {
-        guard !activePath.contains(id), let n = nodes[id] else { return }
+        guard activePath.count < 96, !activePath.contains(id), let n = nodes[id] else { return }
         let nextActivePath = activePath.union([id])
         if let value = n.value, !path.isEmpty { output[path] = value }
         for (key, childID) in n.objectChildren {
@@ -313,7 +331,7 @@ final class PipboyDatabase {
 
     func diagnosticExportText(gameWorld: String, dataSource: String, serverVersion: String, serverLanguage: String) -> String {
         var lines = [
-            "ATTA-BOY DIAGNOSTIC DATA EXPORT",
+            "FALLOUT COMPANION DIAGNOSTIC DATA EXPORT",
             "Generated: \(ISO8601DateFormatter().string(from: Date()))",
             "Game world: \(gameWorld)",
             "Data source: \(dataSource)",

@@ -1,76 +1,39 @@
-# Cross-Platform UI Parity Contract
-
-**Release status: BLOCKED**
+# Fallout Companion across screen sizes
 
 <!-- RELEASE_PARITY_STATUS: BLOCKED -->
 
-iOS is the visual and interaction reference implementation. Every supported platform must expose the same user-facing feature set and equivalent workflows. Native controls may differ where required by the operating system, but a platform must not omit a screen, control, data view, map capability, setting, or feedback state merely because its UI is implemented separately.
+The rebuild is available for testing through Actions. The marker above keeps public releases separate from development downloads until device and game checks are recorded.
 
-This contract covers iPhone/iPad, Android mobile, Android TV/Fire TV, Windows, and Linux. Windows and Linux share the Compose Desktop implementation, but both packaged applications must be tested.
+Android, Android TV, Fire TV, Windows and Linux compile the same Compose screens and session state in [Shared/kotlin](../Shared/kotlin). The [SwiftUI client](../Sources) follows the same layout and uses the same two [sample saves](../Shared/demo). Phone layouts stack the panels. Larger displays place them side by side. TV adds margins, larger type and focus outlines.
 
-## Required application shell
+## Common controls
 
-| Element | iOS reference | Android mobile | Android TV / Fire TV | Windows | Linux |
-|---|---|---|---|---|---|
-| ATTA-Boy boot sequence and credit | Reference | Must match | Must match; remote operable | Must match | Must match |
-| ATTA-Boy theme, typography, panel treatment, scanline/CRT presentation | Reference | Must match | Must match | Must match | Must match |
-| World identity and London/Commonwealth selector | Reference | Must match | Must match | Must match | Must match |
-| Connection state, live/demo/standby indicators | Reference | Must match | Must match | Must match | Must match |
-| Settings entry point and complete settings groups | Reference | Must match | Must match; remote operable | Must match | Must match |
-| Six primary destinations and selected-state navigation | STAT, MAP, ITEMS, RADIO, QUESTS, DATA | Must match | Must match; D-pad focus | Must match | Must match |
-| Loading, empty, disconnected, stale-cache, error, and action-result states | Reference | Must match | Must match | Must match | Must match |
-| Audio, haptic, and physical-control affordances where supported | Reference | Native equivalent | Remote/audio equivalent | Keyboard/audio equivalent | Keyboard/audio equivalent |
-
-## Latest parity implementation — navigation shell
-
-The current development slice aligns the Android and Compose Desktop navigation bars with the six iOS destinations:
-
-- Android mobile and Android TV use the bundled STAT, MAP, ITEMS, RADIO, QUESTS, and DATA artwork, with the quest marker artwork used for QUESTS.
-- Android navigation icon tint now follows the iOS amber theme rather than forcing the asset pack's default green tint.
-- Android navigation is grouped for focus traversal and displays a visible focus state for remote/keyboard navigation.
-- Windows and Linux now render the same six navigation icons from the original asset pack, with selected and keyboard-focus states.
-- The parity gate remains BLOCKED: this is a navigation-shell improvement, not proof of complete screen parity or device/TV/desktop runtime QA.
-
-## Required screen parity
-
-| Screen | Required interface and behavior on every platform |
+| Area | Check in both London and Commonwealth |
 |---|---|
-| STAT | HP/AP/radiation meters; level, XP, carry weight, SPECIAL; active effects; perks and perk details; limb/body condition; player status; medical controls and Auto-Stimpak status |
-| MAP | London/Commonwealth world switching; all available bundled global-map textures and profile selection; correct coordinate transforms; player/location/quest/custom markers; location browser and notes; local-map snapshot viewer with pan/zoom; travel confirmation and clear unavailable-data states |
-| ITEMS | Search; all inventory categories and filters; carry-weight summary; item selection/details; equipped/favorite/legendary state; ammo and equipped weapon/grenade summaries; aid/Doctor's Bag views; supported item actions with confirmation and result feedback |
-| RADIO | Station list and current station/program; enabled/disabled/out-of-range states; volume/output controls where supported; command controls gated by verified capability and live connection |
-| QUESTS | Active, available, completed, and failed quests; quest detail; objectives and status; map marker linkage; supported set/track actions with feedback |
-| DATA | Hierarchical searchable database browser; player/quest/workshop/stat summaries; update log; filtering/pause where available; copy-all and complete TXT export; export metadata and privacy warning |
-| SETTINGS | Game world; per-world demo/cache controls; discovery/manual IP/reconnect/disconnect; medical automation and threshold; audio/haptics/display preferences; data/cache management; experimental command/capability disclosures |
+| Launch | Radio tower icon, Fallout Companion title, thanks to Bethesda and Team FOLON, and skippable startup |
+| Connection | Start discovery, handle an occupied game, retry, connect by address, forget a PC, disconnect and switch worlds |
+| STAT | Compare meters, caps, level, S.P.E.C.I.A.L., effects, perks and limb condition. Check medical use and Auto-Stimpak recovery. |
+| MAP | Open all seven textures, zoom, pan, inspect markers, save notes and request local data. Check the travel prompt with a live game. |
+| ITEMS | Search and filter the inventory. Check equipment, favorites, Doctor’s Bag and live action confirmations. |
+| RADIO | Compare active station and reception. Change stations while connected and confirm the game responds. |
+| QUESTS | Check progress, filter objectives, toggle tracking, open the map. |
+| DATA | Browse, filter, record updates, copy and save complete text exports from a large save. |
+| Settings | Change world and map style, toggle offline mode, check scanlines and supported feedback, clear one snapshot. |
 
-## Current audit (repository inspection)
+## Repeatable checks
 
-This is a code-inspection baseline, not a claim of runtime verification. A shared protocol implementation does not count as UI parity.
+- The Swift tests read both bundled data samples and exercise the packet decoder, discovery replies and map transforms. The simulator opens the demo and records its screen.
+- Android tests run for both product flavors. The emulator installs each APK and checks the status screen. Direction and Select keys must open MAP in the TV app.
+- Windows tests unpack and start the EXE and ZIP clients independently.
+- Linux tests launch the AppImage, open every tab and Settings at two widths and upload screenshots. A second launch uses default discovery against a simulated game and checks the station ID sent from the radio screen after a dropped connection.
+- The common socket test uses a loopback game simulator. It sends irrelevant, busy and valid discovery replies, then tests frame fragmentation, keepalive and reconnection.
 
-| Platform | Shell / navigation | Screen parity | Packaging / runtime QA |
-|---|---|---|---|
-| iOS / iPadOS | Reference implementation | Reference implementation; individual feature verification remains tracked in [PIPBOY_FEATURE_PARITY.md](PIPBOY_FEATURE_PARITY.md) | Physical-device QA required |
-| Android mobile | Six-destination navigation now uses bundled navigation artwork, amber iOS tint, and selected/focus states; broader shell presentation remains incomplete | Incomplete | Device QA required |
-| Android TV / Fire TV | Six-destination navigation has visible focus treatment and Compose focus grouping for D-pad traversal; remote QA remains outstanding | Incomplete | TV hardware / emulator QA required |
-| Windows | Six-destination Compose Desktop navigation now uses bundled navigation artwork and visible keyboard-focus states; broader shell presentation remains incomplete | Incomplete | Installer and portable launch QA required |
-| Linux | Same six-destination Compose Desktop navigation and visible keyboard-focus states as Windows; broader shell presentation remains incomplete | Incomplete | AppImage, DEB, RPM and Flatpak launch QA required |
+## Device checks still requiring a real game or hardware
 
-## Release-blocking acceptance checklist
+Record the platform, OS, game build, save and outcome when testing. A simulated game cannot verify in-game actions or home network routing.
 
-A release is not eligible while this document says BLOCKED.
-
-- [ ] All six destinations exist and are reachable on every platform.
-- [ ] Every screen implements the required controls, data groups, details, and empty/loading/error states above.
-- [ ] Settings and connection workflows are equivalent, including manual IP connection and per-world demo/cache behavior.
-- [ ] World selection and map profile selection persist correctly and load the correct bundled texture on every platform.
-- [ ] Every action has equivalent safety gating, confirmation, and result feedback; no platform reports unconfirmed success.
-- [ ] Navigation works with touch, mouse/keyboard, and TV remote/D-pad on the applicable platforms.
-- [ ] Layouts are usable at phone, tablet, TV, and desktop aspect ratios and scaling levels.
-- [ ] Shared demo fixtures produce equivalent visible values across platforms; live data is never mislabeled as demo or vice versa.
-- [ ] Automated UI/state tests cover each platform's required destinations and critical workflows.
-- [ ] Manual smoke tests are recorded for each package format, including launching the Linux AppImage on a clean supported Linux environment.
-- [ ] The parity audit is reviewed and this document is deliberately changed to READY only after all items pass.
-
-## Development rule
-
-Implement each feature as a complete vertical slice: shared data/state contract, platform UI, interactions, persistence, tests, and QA notes. Do not mark a feature complete because its protocol model exists or because the app compiles. Keep the release gate blocked until the entire platform matrix passes.
+- [ ] Test discovery, refusal, manual fallback and reconnect on a real PC with both games. Check that changing worlds cannot leak saved data or send stale commands.
+- [ ] Check Apple Local Network permission after sideloading, including denial, recovery and background resume. Check both iPhone and iPad.
+- [ ] Check Android local network permission, rotation and a physical 32-bit Fire TV remote including Back.
+- [ ] Confirm real inventory, medical actions, radio, quest tracking, markers and exported text against a live save.
+- [ ] Check installation and startup on Windows and the target Linux distributions, including desktop shortcuts and Flatpak permissions.

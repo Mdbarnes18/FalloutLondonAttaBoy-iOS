@@ -1,23 +1,11 @@
-package com.falloutlondon.companion.desktop
+package com.falloutlondon.companion
 
 import androidx.compose.runtime.mutableStateListOf
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.DataInputStream
-import java.net.DatagramPacket
-import java.net.DatagramSocket
-import java.net.InetAddress
-import java.net.Socket
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.Base64
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -76,7 +64,7 @@ object PipboyPacketDecoder {
         fun u16() = u8() or (u8() shl 8)
         fun u32() = u8().toLong() or (u8().toLong() shl 8) or (u8().toLong() shl 16) or (u8().toLong() shl 24)
         fun i32() = u32().toInt()
-        fun f32() = Float.fromBits(i32())
+        fun f32() = Float.fromBits(i32()).also { require(it.isFinite()) }
         fun cstring(): String {
             val out = ByteArrayOutputStream()
             while (true) {
@@ -126,6 +114,7 @@ object PipboyPacketDecoder {
         val nw = b.float to b.float
         val ne = b.float to b.float
         val sw = b.float to b.float
+        require(listOf(nw, ne, sw).all { it.first.isFinite() && it.second.isFinite() })
         val expectedPixels = width.toLong() * height.toLong()
         require(expectedPixels <= 16_777_216L && b.remaining().toLong() == expectedPixels) {
             "Local map pixel payload does not match dimensions"
@@ -133,7 +122,9 @@ object PipboyPacketDecoder {
         val pixels = ByteArray(expectedPixels.toInt()).also(b::get)
         PipboyLocalMapUpdate(width, height, nw, ne, sw, pixels)
     }.getOrNull()
-}class PipboyDatabase {
+}
+
+class PipboyDatabase {
     data class Node(
         val id: Long,
         var value: PipboyValue? = null,
@@ -148,34 +139,39 @@ object PipboyPacketDecoder {
     var loggingEnabled: Boolean = false
     val updateLog = mutableStateListOf<String>()
 
+    private val logTime = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", java.util.Locale.US)
+    private val paths = mutableMapOf<Long, String>()
+    private var pendingLog: MutableList<String>? = null
+
     private fun appendLog(message: String) {
         if (!loggingEnabled) return
-        val stamp = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", java.util.Locale.US)
-            .format(java.util.Date())
-        updateLog.add("$stamp: $message")
-        if (updateLog.size > 10_000) updateLog.removeAt(0)
+        val pending = pendingLog
+        if (pending != null) pending.add(message) else flushLog(listOf(message))
+    }
+
+    private fun flushLog(messages: List<String>) {
+        if (messages.isEmpty()) return
+        val stamp = logTime.format(java.util.Date())
+        val lines = messages.takeLast(10_000).map { "$stamp: $it" }
+        val excess = updateLog.size + lines.size - 10_000
+        if (excess > 0) updateLog.subList(0, excess).clear()
+        updateLog.addAll(lines)
     }
 
     fun logConnectionEvent(message: String) = appendLog(message)
     fun clearUpdateLog() { updateLog.clear() }
 
-    private fun pathForNode(target: Long): String? {
-        val visited = mutableSetOf<Long>()
-        fun walk(id: Long, path: String, depth: Int): String? {
-            if (id == target) return path.ifEmpty { "ROOT" }
-            if (depth > 64 || !visited.add(id)) return null
-            val current = nodes[id] ?: return null
-            for ((key, child) in current.objectChildren) {
-                val found = walk(child, if (path.isEmpty()) key else "$path.$key", depth + 1)
-                if (found != null) return found
-            }
-            current.arrayChildren.forEachIndexed { index, child ->
-                val found = walk(child, "$path[$index]", depth + 1)
-                if (found != null) return found
-            }
-            return null
+    private fun pathForNode(target: Long): String? = paths[target]
+
+    // One traversal per diagnostics batch, including cyclic graphs.
+    private fun indexPaths(id: Long, path: String, depth: Int) {
+        if (depth > 64 || id in paths) return
+        paths[id] = path
+        val current = nodes[id] ?: return
+        for ((key, child) in current.objectChildren) {
+            indexPaths(child, if (id == 0L) key else "$path.$key", depth + 1)
         }
-        return walk(0L, "", 0)
+        current.arrayChildren.forEachIndexed { index, child -> indexPaths(child, "$path[$index]", depth + 1) }
     }
 
     private fun valueType(value: PipboyValue): String = when (value) {
@@ -201,7 +197,7 @@ object PipboyPacketDecoder {
     }
 
     fun reset() {
-        appendLog("Root Object resetted.")
+        appendLog("Reset game database.")
         nodes.clear()
         nodes[0L] = Node(0L)
         localMap = null
@@ -209,7 +205,18 @@ object PipboyPacketDecoder {
 
     fun apply(update: PipboyUpdate) {
         when (update) {
-            is PipboyUpdate.Data -> update.records.forEach(::apply)
+            is PipboyUpdate.Data -> if (!loggingEnabled) update.records.forEach(::apply) else {
+                val batch = mutableListOf<String>()
+                pendingLog = batch
+                try {
+                    indexPaths(0L, "ROOT", 0)
+                    update.records.forEach(::apply)
+                    flushLog(batch)
+                } finally {
+                    pendingLog = null
+                    paths.clear()
+                }
+            }
             is PipboyUpdate.LocalMap -> {
                 localMap = update.map
                 appendLog("Updated Local Map: ${update.map.width}x${update.map.height}")
@@ -228,28 +235,33 @@ object PipboyPacketDecoder {
             is PipboyRecord.Value -> {
                 val previous = nodes[record.nodeId]
                 val action = if (previous == null) "New" else "Updated"
-                val path = pathForNode(record.nodeId) ?: "node${record.nodeId}"
-                node(record.nodeId).value = record.value
-                appendLog("$action Record(${record.nodeId}): $path => ${valueType(record.value)}( ${valueText(record.value)} )")
+                val path = if (loggingEnabled) pathForNode(record.nodeId) ?: "node${record.nodeId}" else ""
+                node(record.nodeId).apply { objectChildren.clear(); arrayChildren = emptyList(); value = record.value }
+                if (loggingEnabled) appendLog("$action Record(${record.nodeId}): $path => ${valueType(record.value)}( ${valueText(record.value)} )")
             }
             is PipboyRecord.Array -> {
                 val action = if (nodes[record.nodeId] == null) "New" else "Updated"
-                val path = pathForNode(record.nodeId) ?: "node${record.nodeId}"
-                node(record.nodeId).apply { arrayChildren = record.children; value = null }
-                appendLog("$action Record(${record.nodeId}): $path => array( ${record.children.size} children )")
+                val path = if (loggingEnabled) pathForNode(record.nodeId) ?: "node${record.nodeId}" else ""
+                node(record.nodeId).apply { objectChildren.clear(); arrayChildren = record.children; value = null }
+                if (loggingEnabled) record.children.forEachIndexed { index, child ->
+                    if (child != 0L) paths[child] = "$path[$index]"
+                }
+                if (loggingEnabled) appendLog("$action Record(${record.nodeId}): $path => array( ${record.children.size} children )")
             }
             is PipboyRecord.Object -> {
                 val n = node(record.nodeId)
-                val path = pathForNode(record.nodeId) ?: "node${record.nodeId}"
+                n.arrayChildren = emptyList()
+                val path = if (loggingEnabled) pathForNode(record.nodeId) ?: "node${record.nodeId}" else ""
                 record.removed.forEach { id ->
-                    val removedPath = pathForNode(id) ?: "node$id"
+                    val removedPath = if (loggingEnabled) pathForNode(id) ?: "node$id" else ""
                     appendLog("Deleted Record($id): $removedPath => removed")
-                    n.objectChildren.entries.removeIf { it.value == id }
+                    n.objectChildren.entries.removeAll { it.value == id }
                 }
                 record.added.forEach { (key, id) ->
                     val action = if (nodes[id] == null) "New" else "Updated"
                     n.objectChildren[key] = id
-                    appendLog("$action Record($id): $path.$key => object child")
+                    if (loggingEnabled && id != 0L) paths[id] = if (record.nodeId == 0L) key else "$path.$key"
+                    if (loggingEnabled) appendLog("$action Record($id): $path.$key => object child")
                 }
                 appendLog("Updated Record(${record.nodeId}): $path => object( +${record.added.size}/-${record.removed.size} )")
                 n.value = null
@@ -286,7 +298,7 @@ object PipboyPacketDecoder {
                 .put("nwX", m.northWest.first).put("nwY", m.northWest.second)
                 .put("neX", m.northEast.first).put("neY", m.northEast.second)
                 .put("swX", m.southWest.first).put("swY", m.southWest.second)
-                .put("pixels", Base64.getEncoder().encodeToString(m.pixels)))
+                .put("pixels", kotlin.io.encoding.Base64.encode(m.pixels)))
         }
         return root.toString()
     }
@@ -321,11 +333,13 @@ object PipboyPacketDecoder {
                 m.getDouble("nwX").toFloat() to m.getDouble("nwY").toFloat(),
                 m.getDouble("neX").toFloat() to m.getDouble("neY").toFloat(),
                 m.getDouble("swX").toFloat() to m.getDouble("swY").toFloat(),
-                Base64.getDecoder().decode(m.optString("pixels"))
+                kotlin.io.encoding.Base64.decode(m.getString("pixels"))
             )
         }
+        localMap?.let { require(it.width in 1..4096 && it.height in 1..4096 && it.width * it.height == it.pixels.size) }
+        require(objectChildren().isNotEmpty())
         true
-    }.getOrDefault(false)
+    }.onFailure { reset() }.getOrDefault(false)
 
     fun value(path: String): PipboyValue? = nodeId(path)?.let { nodes[it]?.value }
 
@@ -334,10 +348,15 @@ object PipboyPacketDecoder {
         return nodes[id]?.objectChildren?.toMap() ?: emptyMap()
     }
 
-    fun objectValue(id: Long, key: String): PipboyValue? =
-        nodes[id]?.objectChildren?.get(key)?.let { nodes[it]?.value }
+    private fun childId(id: Long, key: String): Long? =
+        nodes[id]?.objectChildren?.entries
+            ?.firstOrNull { (childKey, _) -> childKey.equals(key, ignoreCase = true) }
+            ?.value
 
-    fun objectNodeId(id: Long, key: String): Long? = nodes[id]?.objectChildren?.get(key)
+    fun objectValue(id: Long, key: String): PipboyValue? =
+        childId(id, key)?.let { nodes[it]?.value }
+
+    fun objectNodeId(id: Long, key: String): Long? = childId(id, key)
     fun objectChildrenAtNode(id: Long): Map<String, Long> = nodes[id]?.objectChildren?.toMap() ?: emptyMap()
 
     fun valueAtNode(id: Long): PipboyValue? = nodes[id]?.value
@@ -356,7 +375,7 @@ object PipboyPacketDecoder {
         val result = mutableMapOf<String, PipboyValue>()
         val activePath = mutableSetOf<Long>()
         fun walk(id: Long, path: String) {
-            if (!activePath.add(id)) return
+            if (activePath.size >= 96 || !activePath.add(id)) return
             try {
                 val node = nodes[id] ?: return
                 node.value?.let { if (path.isNotEmpty()) result[path] = it }
@@ -378,187 +397,15 @@ object PipboyPacketDecoder {
             while (key.contains("[")) {
                 val open = key.indexOf('[')
                 val base = key.substring(0, open)
-                if (base.isNotEmpty()) current = nodes[current]?.objectChildren?.get(base) ?: return null
+                if (base.isNotEmpty()) current = childId(current, base) ?: return null
                 val close = key.indexOf(']', open)
                 if (close < 0) return null
                 val index = key.substring(open + 1, close).toIntOrNull() ?: return null
                 current = nodes[current]?.arrayChildren?.getOrNull(index) ?: return null
                 key = key.substring(close + 1)
             }
-            if (key.isNotEmpty()) current = nodes[current]?.objectChildren?.get(key) ?: return null
+            if (key.isNotEmpty()) current = childId(current, key) ?: return null
         }
         return current
-    }
-}
-
-class PipboyConnection {
-    var onState: ((String) -> Unit)? = null
-    var onUpdate: ((PipboyUpdate) -> Unit)? = null
-
-    private var socket: Socket? = null
-    private var rpcId = 1L
-    private var heartbeatJob: Job? = null
-    private var reconnectJob: Job? = null
-    private var manualDisconnect = false
-    private var reconnectAttempt = 0
-    @Volatile private var manualHost: String? = null
-
-    suspend fun discoverAndConnect() = withContext(Dispatchers.IO) {
-        manualDisconnect = false
-        reconnectAttempt = 0
-        manualHost = null
-        reconnectJob?.cancel()
-        discoverOnce()
-    }
-
-    suspend fun connect(host: String) = withContext(Dispatchers.IO) {
-        manualDisconnect = false
-        reconnectAttempt = 0
-        manualHost = host
-        reconnectJob?.cancel()
-        connectOnce(host)
-    }
-
-    suspend fun disconnect() = withContext(Dispatchers.IO) {
-        manualDisconnect = true
-        reconnectJob?.cancel()
-        reconnectJob = null
-        heartbeatJob?.cancel()
-        heartbeatJob = null
-        socket?.close()
-        socket = null
-        onState?.invoke("DISCONNECTED")
-    }
-
-    suspend fun sendRPC(type: Int, args: List<Any?>) = withContext(Dispatchers.IO) {
-        val json = JSONObject().apply {
-            put("id", rpcId++)
-            put("type", type)
-            put("args", JSONArray(args))
-        }.toString().toByteArray()
-        runCatching { sendFrame(5, json) }
-            .onFailure { handleConnectionFailure("RPC: " + (it.message ?: "send failed")) }
-    }
-
-    private suspend fun discoverOnce() {
-        if (manualDisconnect) return
-        onState?.invoke("DISCOVERING")
-        runCatching {
-            DatagramSocket().use { udp ->
-                udp.broadcast = true
-                udp.soTimeout = 5000
-                val request = """{"cmd":"autodiscover"}""".toByteArray()
-                udp.send(DatagramPacket(request, request.size, InetAddress.getByName("255.255.255.255"), 28000))
-                val buffer = ByteArray(8192)
-                val packet = DatagramPacket(buffer, buffer.size)
-                udp.receive(packet)
-                val response = String(packet.data, packet.offset, packet.length, Charsets.UTF_8)
-                val json = runCatching { JSONObject(response) }.getOrNull()
-                require(json != null) { "Unrecognized autodiscovery response" }
-                require(!json.optBoolean("IsBusy", false)) { "Fallout is already connected to another companion" }
-                val host = packet.address?.hostAddress
-                require(!host.isNullOrBlank()) { "Autodiscovery reply had no source address" }
-                connectOnce(host)
-            }
-        }.onFailure { error ->
-            handleConnectionFailure("Discovery: " + (error.message ?: "failed"))
-        }
-    }
-
-    private suspend fun connectOnce(host: String) {
-        if (manualDisconnect) return
-        onState?.invoke(if (reconnectAttempt == 0) "CONNECTING" else "RECONNECTING")
-        heartbeatJob?.cancel()
-        socket?.close()
-        val newSocket = Socket()
-        socket = newSocket
-        try {
-            newSocket.connect(java.net.InetSocketAddress(host, 27000), 5000)
-            if (manualDisconnect) {
-                newSocket.close()
-                return
-            }
-            reconnectAttempt = 0
-            onState?.invoke("CONNECTED")
-            startHeartbeat()
-            receiveLoop(newSocket)
-        } catch (error: Exception) {
-            handleConnectionFailure("TCP: " + (error.message ?: "connection failed"))
-        } finally {
-            if (socket === newSocket) {
-                runCatching { newSocket.close() }
-                socket = null
-            }
-            heartbeatJob?.cancel()
-        }
-    }
-
-    private fun startHeartbeat() {
-        heartbeatJob?.cancel()
-        heartbeatJob = CoroutineScope(Dispatchers.IO).launch {
-            while (isActive) {
-                delay(20_000)
-                runCatching { sendFrame(0, ByteArray(0)) }
-                    .onFailure { handleConnectionFailure("Heartbeat: " + (it.message ?: "failed")) }
-            }
-        }
-    }
-
-    private fun sendFrame(type: Int, payload: ByteArray) {
-        val out = socket?.getOutputStream() ?: error("Socket unavailable")
-        val header = ByteBuffer.allocate(5).order(ByteOrder.LITTLE_ENDIAN)
-            .putInt(payload.size).put(type.toByte()).array()
-        out.write(header)
-        out.write(payload)
-        out.flush()
-    }
-
-    private fun receiveLoop(s: Socket) {
-        val input = s.getInputStream()
-        while (!manualDisconnect && !s.isClosed) {
-            val header = input.readNBytes(5)
-            if (header.size < 5) break
-            val h = ByteBuffer.wrap(header).order(ByteOrder.LITTLE_ENDIAN)
-            val size = h.int
-            val type = h.get().toInt() and 0xFF
-            if (size !in 0..(16 * 1024 * 1024)) {
-                handleConnectionFailure("Invalid packet size")
-                break
-            }
-            val payload = input.readNBytes(size)
-            if (payload.size != size) break
-            if (type == 0) {
-                runCatching { sendFrame(0, ByteArray(0)) }
-                    .onFailure { handleConnectionFailure("Heartbeat response: " + (it.message ?: "failed")) }
-            } else {
-                PipboyPacketDecoder.decode(type, payload)?.let { update ->
-                    if (update is PipboyUpdate.Refused) onState?.invoke("FAILED: GAME REFUSED COMPANION CONNECTION")
-                    onUpdate?.invoke(update)
-                }
-            }
-        }
-        if (!manualDisconnect) handleConnectionFailure("Connection closed")
-    }
-
-    private fun handleConnectionFailure(reason: String) {
-        if (manualDisconnect) return
-        heartbeatJob?.cancel()
-        onState?.invoke("FAILED: $reason")
-        scheduleReconnect()
-    }
-
-    private fun scheduleReconnect() {
-        if (manualDisconnect || reconnectJob?.isActive == true) return
-        reconnectAttempt += 1
-        val delayMs = minOf(30_000L, 1_000L shl minOf(reconnectAttempt - 1, 5))
-        onState?.invoke("RECONNECTING")
-        reconnectJob = CoroutineScope(Dispatchers.IO).launch {
-            delay(delayMs)
-            if (!manualDisconnect) {
-                reconnectJob = null
-                val host = manualHost
-                if (host != null) connectOnce(host) else discoverOnce()
-            }
-        }
     }
 }

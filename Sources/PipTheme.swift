@@ -7,6 +7,6 @@ enum PipTheme {
     static let amber = Color(red: 1.0, green: 0.69, blue: 0.24)
     static let amberDim = Color(red: 0.62, green: 0.39, blue: 0.12)
     static let pale = Color(red: 1.0, green: 0.86, blue: 0.57)
-    static let muted = Color(red: 0.58, green: 0.49, blue: 0.30)
-    static let danger = Color(red: 0.95, green: 0.35, blue: 0.18)
+    static let muted = Color(red: 0.76, green: 0.64, blue: 0.44)
+    static let danger = Color(red: 1, green: 0.50, blue: 0.36)
 }

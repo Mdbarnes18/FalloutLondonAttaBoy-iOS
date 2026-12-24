@@ -4,236 +4,171 @@ import UIKit
 struct LondonMapView: View {
     @EnvironmentObject private var state: AttaBoyState
     @State private var showingTravelConfirm = false
-    @State private var selectedTravelLocation: LiveMapLocation?
-    @State private var mapImage: UIImage?
-    @State private var loadedMapImageKey = ""
-
-    private var mapImageKey: String { "\(state.gameWorld.rawValue)/\(state.selectedMapProfileID)" }
-
-    private var plottedLocations: [LiveMapLocation] {
-        state.liveMapLocations.filter { $0.visible || $0.discovered }
+    @State private var selectedID: UInt32?
+    @State private var image: UIImage?
+    @State private var loaded = false
+    @State private var mode = "WORLD"
+    @State private var query = ""
+    @State private var note = ""
+    @State private var scale: CGFloat = 1
+    @State private var pan = CGSize.zero
+    @GestureState private var drag = CGSize.zero
+    @GestureState private var pinch: CGFloat = 1
+    @State private var limit = 20
+    private var profile: MapTextureProfile {
+        MapTextureProfile.profile(id: state.selectedMapProfileID, for: state.gameWorld) ?? MapTextureProfile.profiles(for: state.gameWorld)[0]
     }
+    private var places: [LiveMapLocation] { state.liveMapLocations.filter { $0.discovered || $0.visible } }
+    private var selection: LiveMapLocation? { places.first { $0.id == selectedID } }
+    private var noteKey: String { "note_\(state.worldName)_\(selection?.name ?? "")" }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: 15) {
-                    ScreenHeader(title: state.gameWorld.mapTitle, subtitle: "LIVE GAME WORLD & LOCAL MAP")
-                    PipPanel(title: "PLAYER POSITION") {
-                        if let position = state.playerPosition {
-                            HStack {
-                                coordinate("X", value: position.x)
-                                coordinate("Y", value: position.y)
-                                coordinate("ROT", value: position.rotation)
-                            }
-                        } else {
-                            Text(state.isLiveData ? "PLAYER POSITION NOT PRESENT IN CURRENT DATABASE" : "CONNECT TO THE SELECTED GAME TO READ PLAYER POSITION")
-                                .font(.system(size: 9, design: .monospaced)).foregroundStyle(PipTheme.muted)
-                        }
-                        HStack(spacing: 7) {
-                            Button("REQUEST LOCAL MAP") { state.requestLocalMapSnapshot() }
-                                .font(.system(size: 8, weight: .black, design: .monospaced))
-                                .buttonStyle(.borderedProminent).tint(PipTheme.amber)
-                            Button("MARK PLAYER") {
-                                if let position = state.playerPosition {
-                                    state.setCustomMapMarker(x: position.x, y: position.y)
-                                }
-                            }
-                            .font(.system(size: 8, weight: .bold, design: .monospaced))
-                            .buttonStyle(.bordered).tint(PipTheme.amber)
-                            .disabled(!state.hasPlayerPosition)
-                            Button("CLEAR MARKER") { state.clearCustomMapMarker() }
-                                .font(.system(size: 8, weight: .bold, design: .monospaced))
-                                .buttonStyle(.bordered).tint(PipTheme.amber)
-                        }
+        ScrollView {
+            VStack(spacing: 12) {
+                ScreenHeader(title: "MAP", subtitle: state.worldName + "  /  " + (mode == "LOCAL" ? "LOCAL SNAPSHOT" : profile.label))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        Button("WORLD") { mode = "WORLD" }
+                        Button("LOCAL") { mode = "LOCAL" }
+                        Button("REQUEST LOCAL") { state.requestLocalMapSnapshot(); mode = "LOCAL" }.disabled(!state.isLiveData)
+                        Button("CHANGE WORLD") { state.showingSettings = true }
                     }
-
-                    PipPanel(title: "LOCAL MAP SNAPSHOT") {
-                        if let map = state.localMap, let image = makeImage(map) {
-                            VStack(spacing: 8) {
-                                GeometryReader { proxy in
-                                    ZStack(alignment: .topLeading) {
-                                        Image(uiImage: image)
-                                            .resizable()
-                                            .interpolation(.none)
-                                            .frame(width: proxy.size.width, height: proxy.size.height)
-                                        if let player = state.playerPosition,
-                                           let point = localMapPoint(playerX: player.x, playerY: player.y, map: map) {
-                                            ZStack {
-                                                Circle().fill(PipTheme.background.opacity(0.85)).frame(width: 24, height: 24)
-                                                Image(systemName: "location.north.fill")
-                                                    .font(.system(size: 13, weight: .black))
-                                                    .foregroundStyle(PipTheme.amber)
-                                            }
-                                            .position(x: point.x * proxy.size.width, y: point.y * proxy.size.height)
-                                            .shadow(color: .black, radius: 3)
-                                        }
-                                    }
-                                }
-                                .aspectRatio(CGFloat(map.width) / CGFloat(map.height), contentMode: .fit)
-                                Text("\(map.width) × \(map.height) · \(map.pixels.count) PIXELS")
-                                    .font(.system(size: 8, design: .monospaced)).foregroundStyle(PipTheme.muted)
-                            }
-                        } else {
-                            Text("NO LOCAL MAP SNAPSHOT RECEIVED. REQUEST ONE WHILE CONNECTED IN-GAME.")
-                                .font(.system(size: 9, design: .monospaced)).foregroundStyle(PipTheme.muted)
-                        }
-                    }
-
-                    PipPanel(title: "OFFLINE WORLD MAP // \(state.gameWorld == .london ? "LONDON" : "COMMONWEALTH")") {
-                        let profiles = MapTextureProfile.profiles(for: state.gameWorld)
-                        let selectedProfile = MapTextureProfile.profile(id: state.selectedMapProfileID, for: state.gameWorld) ?? profiles[0]
-                        VStack(alignment: .leading, spacing: 9) {
-                            if profiles.count > 1 {
-                                Picker("MAP STYLE", selection: Binding(
-                                    get: { state.selectedMapProfileID },
-                                    set: { state.selectMapProfile($0) }
-                                )) {
-                                    ForEach(profiles) { profile in
-                                        Text(profile.label).tag(profile.id)
-                                    }
-                                }
-                                .pickerStyle(.menu)
-                                .tint(PipTheme.amber)
-                            } else {
-                                Text(selectedProfile.label.uppercased())
-                                    .font(.system(size: 8, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(PipTheme.muted)
-                            }
-
-                            if let image = mapImage,
-                               loadedMapImageKey == mapImageKey,
-                               let cgImage = image.cgImage {
-                                let transform = selectedProfile.transform(
-                                    imageWidth: Double(cgImage.width),
-                                    imageHeight: Double(cgImage.height)
-                                )
-                                GeometryReader { proxy in
-                                    ZStack(alignment: .topLeading) {
-                                        Image(uiImage: image)
-                                            .resizable()
-                                            .interpolation(.high)
-                                            .frame(width: proxy.size.width, height: proxy.size.height)
-
-                                        ForEach(plottedLocations) { location in
-                                            let point = plotPoint(x: location.x, y: location.y, size: proxy.size, transform: transform)
-                                            Button {
-                                                selectedTravelLocation = location
-                                                showingTravelConfirm = true
-                                            } label: {
-                                                VStack(spacing: 2) {
-                                                    Image(systemName: location.cleared ? "checkmark.circle.fill" : "mappin.circle.fill")
-                                                        .font(.system(size: 17, weight: .bold))
-                                                    Text(location.name.uppercased())
-                                                        .font(.system(size: 7, weight: .black, design: .monospaced))
-                                                        .lineLimit(1)
-                                                        .fixedSize()
-                                                }
-                                                .foregroundStyle(location.discovered ? PipTheme.pale : PipTheme.amber)
-                                                .padding(3)
-                                                .background(PipTheme.background.opacity(0.88), in: RoundedRectangle(cornerRadius: 3))
-                                            }
-                                            .buttonStyle(.plain)
-                                            .position(point)
-                                        }
-
-                                        if let player = state.playerPosition {
-                                            let point = plotPoint(x: player.x, y: player.y, size: proxy.size, transform: transform)
-                                            VStack(spacing: 2) {
-                                                Image(systemName: "location.north.circle.fill")
-                                                    .font(.system(size: 22, weight: .black))
-                                                Text("YOU")
-                                                    .font(.system(size: 7, weight: .black, design: .monospaced))
-                                            }
-                                            .foregroundStyle(PipTheme.amber)
-                                            .shadow(color: .black, radius: 3)
-                                            .position(point)
-                                            .allowsHitTesting(false)
-                                        }
-                                    }
-                                    .clipped()
-                                }
-                                .aspectRatio(CGFloat(cgImage.width) / CGFloat(cgImage.height), contentMode: .fit)
-                                Text("\(cgImage.width) × \(cgImage.height) · \(plottedLocations.count) MARKED LOCATIONS")
-                                    .font(.system(size: 8, design: .monospaced))
-                                    .foregroundStyle(PipTheme.muted)
-                            } else {
-                                Text(loadedMapImageKey == mapImageKey
-                                    ? "MAP TEXTURE NOT FOUND IN THE APP BUNDLE."
-                                    : "LOADING OFFLINE MAP TEXTURE…")
-                                    .font(.system(size: 9, design: .monospaced))
-                                    .foregroundStyle(PipTheme.muted)
-                                    .frame(maxWidth: .infinity, minHeight: 150)
-                            }
-                            Text("WORLD MAP TEXTURE · PLAYER AND DISCOVERED LOCATION MARKERS USE THE SELECTED MAP PROFILE'S CALIBRATION.")
-                                .font(.system(size: 8, design: .monospaced))
-                                .foregroundStyle(PipTheme.muted)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
-
-                    if !state.liveMapLocations.isEmpty {
-                        PipPanel(title: "GAME LOCATION REGISTER // \(state.liveMapLocations.count)") {
-                            ForEach(state.liveMapLocations) { location in
-                                HStack(spacing: 8) {
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text(location.name.uppercased())
-                                            .font(.system(size: 9, weight: .bold, design: .monospaced))
-                                            .foregroundStyle(PipTheme.pale)
-                                        Text("\(location.visible ? "VISIBLE" : location.discovered ? "DISCOVERED" : "UNDISCOVERED") · \(location.cleared ? "CLEARED" : "NOT CLEARED") · X \(Int(location.x)) Y \(Int(location.y))")
-                                            .font(.system(size: 7, design: .monospaced)).foregroundStyle(PipTheme.muted)
-                                    }
-                                    Spacer()
-                                    Button("TRAVEL") {
-                                        selectedTravelLocation = location
-                                        showingTravelConfirm = true
-                                    }
-                                    .font(.system(size: 8, weight: .black, design: .monospaced))
-                                    .buttonStyle(.bordered).tint(PipTheme.amber)
-                                    .disabled(!location.discovered && !location.visible)
-                                }.padding(.vertical, 5)
-                            }
-                        }
-                    }
-
-                    if let status = state.lastActionStatus {
-                        Text(status).font(.system(size: 8, design: .monospaced)).foregroundStyle(PipTheme.amber)
-                    }
-                }.padding(16)
-            }
-            .background(PipTheme.background)
-            .toolbar(.hidden, for: .navigationBar)
-            .confirmationDialog(
-                "Fast travel to \(selectedTravelLocation?.name ?? "this location")?",
-                isPresented: $showingTravelConfirm,
-                titleVisibility: .visible
-            ) {
-                Button("FAST TRAVEL", role: .destructive) {
-                    if let selectedTravelLocation { state.fastTravel(to: selectedTravelLocation) }
                 }
-                Button("CANCEL", role: .cancel) { selectedTravelLocation = nil }
-            } message: {
-                Text("The game will move your character. The request is subject to the game's fast-travel rules.")
-            }
-            .task(id: mapImageKey) {
-                let profiles = MapTextureProfile.profiles(for: state.gameWorld)
-                let profile = MapTextureProfile.profile(id: state.selectedMapProfileID, for: state.gameWorld) ?? profiles[0]
-                let url = Bundle.main.url(
-                    forResource: profile.resourceName,
-                    withExtension: profile.fileExtension,
-                    subdirectory: "Maps/\(profile.directoryName)"
-                )
-                mapImage = url.flatMap { UIImage(contentsOfFile: $0.path) }
-                loadedMapImageKey = mapImageKey
-            }
+                if mode == "WORLD" && state.gameWorld == .commonwealth {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack {
+                            ForEach(MapTextureProfile.commonwealth) { p in
+                                Button(p.label.uppercased()) { state.selectMapProfile(p.id) }
+                                    .tint(p.id == profile.id ? PipTheme.pale : PipTheme.amber)
+                            }
+                        }
+                    }
+                }
+                TwinPanels {
+                    viewport
+                    HStack {
+                        Button("−") { scale = max(1, scale / 1.5) }.disabled(scale <= 1)
+                        Button("RESET") { resetView() }
+                        Button("+") { scale = min(8, scale * 1.5) }.disabled(scale >= 8)
+                    }
+                } second: {
+                    PipPanel(title: "PLAYER POSITION") {
+                        if let pos = state.playerPosition {
+                            Text(String(format: "X %.1f  Y %.1f", pos.x, pos.y))
+                        } else { Text("No player position available") }
+                        HStack {
+                            Button("MARK PLAYER") {
+                                if let pos = state.playerPosition { state.setCustomMapMarker(x: pos.x, y: pos.y) }
+                            }.disabled(!state.isLiveData || !state.hasPlayerPosition)
+                            Button("CLEAR MARKER") { state.clearCustomMapMarker() }.disabled(!state.isLiveData)
+                        }
+                    }
+                    register
+                }
+            }.padding(12)
+        }
+        .confirmationDialog("Travel to \(selection?.name ?? "this location")?", isPresented: $showingTravelConfirm, titleVisibility: .visible) {
+            Button("TRAVEL", role: .destructive) { if let selection { state.fastTravel(to: selection) } }
+            Button("CANCEL", role: .cancel) {}
+        }
+        .onChange(of: scale) { _, value in if value <= 1 { pan = .zero } }
+        .onChange(of: mode) { _, _ in resetView() }
+        .onChange(of: selectedID) { _, _ in note = UserDefaults.standard.string(forKey: noteKey) ?? "" }
+        .task(id: state.worldName + profile.id) {
+            resetView()
+            loaded = false
+            image = nil
+            let url = Bundle.main.url(forResource: profile.resourceName, withExtension: profile.fileExtension,
+                                      subdirectory: "Maps/\(profile.directoryName)")
+            let bytes = await Task.detached(priority: .utility) { url.flatMap { try? Data(contentsOf: $0) } }.value
+            guard !Task.isCancelled else { return }
+            image = bytes.flatMap { UIImage(data: $0) }
+            loaded = true
         }
     }
 
-    private func coordinate(_ title: String, value: Double) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundStyle(PipTheme.muted)
-            Text(String(format: "%.2f", value)).font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundStyle(PipTheme.pale)
-        }.frame(maxWidth: .infinity, alignment: .leading)
+    private func resetView() { pan = .zero; scale = 1 }
+
+    private var register: some View {
+        let matches = places.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
+        return PipPanel(title: "LOCATIONS · \(places.count)") {
+            Field(title: "SEARCH LOCATIONS", text: $query)
+            if places.isEmpty { Text("Discovered locations appear when the game sends them.") }
+            if let selection {
+                Text(selection.name).bold()
+                Field(title: "LOCAL NOTE", text: $note)
+                HStack {
+                    Button("SAVE NOTE") {
+                        UserDefaults.standard.set(note, forKey: noteKey)
+                        state.lastActionStatus = "Note saved on this device"
+                    }
+                    Button("TRAVEL") { showingTravelConfirm = true }
+                        .disabled(!selection.discovered || !state.isLiveData)
+                }
+            }
+            ForEach(matches.prefix(limit)) { place in
+                Button(place.name + (place.cleared ? "  /  CLEARED" : "")) {
+                    selectedID = place.id
+                    mode = "WORLD"
+                }
+            }
+            if matches.count > limit { Button("SHOW MORE") { limit += 20 } }
+        }
+    }
+
+    private var viewport: some View {
+        ZStack {
+            PipTheme.panel
+            Group {
+                if mode == "LOCAL" {
+                    if let map = state.localMap, let local = makeImage(map) {
+                        Image(uiImage: local).resizable().interpolation(.none).scaledToFit()
+                            .overlay {
+                                if let pos = state.playerPosition, let point = localMapPoint(playerX: pos.x, playerY: pos.y, map: map) {
+                                    GeometryReader { geo in
+                                        Circle().fill(PipTheme.amber).frame(width: 12, height: 12)
+                                            .position(x: point.x * geo.size.width, y: point.y * geo.size.height)
+                                    }
+                                }
+                            }
+                    } else { Text("No local map received") }
+                } else if let image, let cg = image.cgImage {
+                    let transform = profile.transform(imageWidth: Double(cg.width), imageHeight: Double(cg.height))
+                    Image(uiImage: image).resizable().scaledToFit().overlay {
+                        GeometryReader { geo in
+                            ForEach(places) { place in
+                                Button { selectedID = place.id } label: {
+                                    Circle().fill(place.id == selectedID ? PipTheme.danger : place.cleared ? PipTheme.muted : PipTheme.amber)
+                                        .frame(width: 8, height: 8).overlay(Circle().stroke(PipTheme.background, lineWidth: 2))
+                                        .padding(5).contentShape(Rectangle())
+                                }.buttonStyle(.plain).accessibilityLabel(place.name)
+                                    .scaleEffect(1 / scale)
+                                    .position(plotPoint(x: place.x, y: place.y, size: geo.size, transform: transform))
+                            }
+                            if let pos = state.playerPosition {
+                                Circle().fill(PipTheme.pale).frame(width: 13, height: 13)
+                                    .overlay(Circle().stroke(PipTheme.background, lineWidth: 3))
+                                    .scaleEffect(1 / scale)
+                                    .position(plotPoint(x: pos.x, y: pos.y, size: geo.size, transform: transform))
+                            }
+                        }
+                    }
+                } else { Text(loaded ? "Map unavailable" : "Loading map…") }
+            }
+            .scaleEffect(min(8, max(1, scale * pinch)))
+            .offset(x: pan.width + drag.width, y: pan.height + drag.height)
+        }
+        .aspectRatio(1, contentMode: .fit).clipped().contentShape(Rectangle())
+        .simultaneousGesture(MagnifyGesture().updating($pinch) { value, state, _ in state = value.magnification }
+            .onEnded { scale = min(8, max(1, scale * $0.magnification)) })
+        .simultaneousGesture(DragGesture().updating($drag) { value, state, _ in
+            if scale > 1 { state = value.translation }
+        }.onEnded { value in
+            if scale > 1 {
+                pan.width += value.translation.width
+                pan.height += value.translation.height
+            }
+        })
     }
 
     private func plotPoint(x: Double, y: Double, size: CGSize, transform: MapCoordinateTransform) -> CGPoint {
@@ -265,9 +200,9 @@ struct LondonMapView: View {
         var palette = [UInt8]()
         palette.reserveCapacity(256 * 3)
         for index in 0..<256 {
-            palette.append(UInt8(index / 4))
             palette.append(UInt8(index))
-            palette.append(UInt8(index / 2))
+            palette.append(UInt8(index * 176 / 255))
+            palette.append(UInt8(index * 61 / 255))
         }
         guard let colorSpace = palette.withUnsafeBufferPointer({ buffer in
             CGColorSpace(

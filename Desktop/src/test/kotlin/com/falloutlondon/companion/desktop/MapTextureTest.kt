@@ -1,5 +1,7 @@
 package com.falloutlondon.companion.desktop
 
+import com.falloutlondon.companion.*
+
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

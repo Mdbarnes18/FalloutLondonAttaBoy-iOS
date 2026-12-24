@@ -1,4 +1,4 @@
-# ATTA-Boy Development and Release Policy
+# Fallout Companion Development and Release Policy
 
 **Effective:** 2026-11-15
 
@@ -16,7 +16,7 @@ A build is complete only when all of the following are true:
 4. Windows tests and installer/portable packaging pass.
 5. Linux tests and DEB/RPM/AppImage/Flatpak packaging pass.
 6. Required assets are present in the built platform packages and resource lookups are validated.
-7. The release is published with all nine installable packages, SHA-256 checksums, a detailed versioned changelog, and a build-provenance JSON manifest.
+7. The release is published with all ten installable packages, SHA-256 checksums, a detailed versioned changelog, and a build-provenance JSON manifest.
 8. Release notes clearly identify unsigned/debug packages and disclose live-game verification limitations.
 
 A partial platform build is a CI artifact, not a complete coordinated release.
@@ -26,9 +26,11 @@ A partial platform build is a CI artifact, not a complete coordinated release.
 Every complete release must include:
 
 - iOS unsigned IPA
-- Android APK
+- Android mobile APK
+- Android TV / Fire TV APK
 - Windows MSI installer
-- Windows portable EXE\n- Windows portable ZIP archive
+- Windows portable EXE
+- Windows portable ZIP archive
 - Linux AppImage
 - Linux DEB
 - Linux RPM
@@ -43,7 +45,7 @@ Use sequential release versions in `MAJOR.MINOR` format with a two-digit minimum
 
 Assets must be used by visible application UI, not merely copied into repositories or build bundles. Each screen should communicate its function and each interactive control should communicate its state. Verify normal, selected, pressed/active, disabled, warning, and error states where applicable.
 
-Keep the supplied original app icon and established ATTA-Boy branding unchanged.
+Use Fallout Companion and the shared radio tower mark on every launcher, export and package. Keep map credits with the project.
 
 ## Safety and honesty
 
@@ -55,7 +57,9 @@ Keep the supplied original app icon and established ATTA-Boy branding unchanged.
 
 ## Branch and review discipline
 
-- `dev` is the active development and coordinated-release branch. All four platform workflows validate both `dev` and `main`; coordinated releases are assembled after all four builds pass for the same commit.\n- Keep `main` stable; promote tested, release-ready `dev` work to `main` only through an intentional integration/release step.\n- Integrate substantial work through a focused pull request targeting `dev`.
+- `dev` is the active development and coordinated-release branch. All four platform workflows validate both `dev` and `main`; coordinated releases are assembled after all four builds pass for the same commit.
+- Keep `main` stable; promote tested, release-ready `dev` work to `main` only through an intentional integration/release step.
+- Integrate substantial work through a focused pull request targeting `dev`.
 - Preserve source asset packs and their manifest/provenance.
 - Keep broad cross-platform changes reviewable and avoid direct-to-main changes.
 - Do not merge a draft PR or declare a complete build until the acceptance gates above are satisfied.

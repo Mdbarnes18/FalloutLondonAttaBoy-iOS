@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Rename the product and platform packages to Fallout Companion. Add the new radio tower icon, TV banner and boot credit for Bethesda and Team FOLON.
+- Rebuild the Android and desktop apps around shared screens, game state and transport. Update the SwiftUI app to use the same six visible tabs and offline samples.
+- Start discovery automatically in live mode, retry after a lost connection, remember a working PC per world and expose local network permission errors.
+- Add a scoped Wi-Fi discovery fallback for sideloaded Apple devices, plus directed broadcasts on Android and desktop.
+- Add read-only snapshots and sample worlds, responsive maps, filters and search, live command checks, status meters and on-demand data export.
+- Test against a simulated companion service, package both Android flavors and exercise packaged desktop clients in offline mode.
+- Fix Flatpak launcher quoting, desktop runtime modules and Android TV compatibility with older stream APIs.
+
+## 1.09 — 2026-12-12
+
 - Establish a release-blocking cross-platform UI parity contract covering iOS/iPadOS, Android mobile, Android TV/Fire TV, Windows, and Linux.
 - Require all six iOS reference destinations, equivalent settings and connection workflows, maps, interaction safety, responsive layouts, and platform QA before future releases can publish.
 - Add a release workflow gate that refuses publication until the parity audit is explicitly signed off.

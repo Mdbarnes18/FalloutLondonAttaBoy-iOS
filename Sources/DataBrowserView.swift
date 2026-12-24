@@ -19,128 +19,77 @@ private struct DiagnosticTextDocument: FileDocument {
 struct DataBrowserView: View {
     @EnvironmentObject private var state: AttaBoyState
     @State private var search = ""
-    @State private var showingExporter = false
-    @State private var showingLogExporter = false
-    @State private var exportError: String?
-    @State private var logExportError: String?
+    @State private var mode = "DATABASE"
+    @State private var category = "ALL"
+    @State private var exporting = false
+    @State private var document = DiagnosticTextDocument(text: "")
 
-    private var filteredEntries: [LiveDatabaseEntry] {
-        guard !search.isEmpty else { return state.databaseEntries.sorted { $0.path.localizedCaseInsensitiveCompare($1.path) == .orderedAscending } }
-        return state.databaseEntries.filter {
-            $0.path.localizedCaseInsensitiveContains(search) || $0.value.localizedCaseInsensitiveContains(search)
-        }.sorted { $0.path.localizedCaseInsensitiveCompare($1.path) == .orderedAscending }
+    private var log: Bool { mode == "UPDATE LOG" }
+    private func root(_ path: String) -> String {
+        String(path.prefix { $0 != "." && $0 != "[" }).uppercased()
     }
-
-    private var diagnosticText: String { state.diagnosticExportText }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
-                    ScreenHeader(title: "DATA BROWSER", subtitle: "LIVE PIP-BOY DATABASE INSPECTOR")
-                    PipPanel(title: "DIAGNOSTIC EXPORT") {
-                        Text("Export the complete decoded database tree as a plain-text file for GitHub issues and troubleshooting.")
-                            .font(.system(size: 9, design: .monospaced)).foregroundStyle(PipTheme.muted)
-                        HStack {
-                            Text("\(state.databaseEntries.count) VALUES")
-                                .font(.system(size: 9, weight: .bold, design: .monospaced)).foregroundStyle(PipTheme.pale)
-                            Spacer()
-                            Button("SAVE TXT") { showingExporter = true }
-                                .font(.system(size: 9, weight: .black, design: .monospaced))
-                                .buttonStyle(.borderedProminent).tint(PipTheme.amber)
-                                .disabled(state.databaseEntries.isEmpty)
-                        }
-                        if let exportError {
-                            Text(exportError).font(.system(size: 8, design: .monospaced)).foregroundStyle(PipTheme.danger)
-                        }
-                        Text("The export includes decoded game data and may contain personal save details. Review before sharing.")
-                            .font(.system(size: 8, design: .monospaced)).foregroundStyle(PipTheme.muted)
-                    }
-                    PipPanel(title: "DATA UPDATE LOGGER") {
-                        Toggle("CAPTURE LIVE UPDATES", isOn: Binding(
-                            get: { state.dataUpdateLoggerEnabled },
-                            set: { state.setDataUpdateLoggerEnabled($0) }
-                        ))
-                        .font(.system(size: 9, weight: .bold, design: .monospaced))
-                        .tint(PipTheme.amber)
-                        HStack {
-                            Text("\(state.dataUpdateLog.count) / 10,000 EVENTS")
-                                .font(.system(size: 8, weight: .bold, design: .monospaced))
-                                .foregroundStyle(PipTheme.muted)
-                            Spacer()
-                            Button("CLEAR") { state.clearDataUpdateLog() }
-                                .font(.system(size: 8, weight: .black, design: .monospaced))
-                            Button("SAVE LOG") { showingLogExporter = true }
-                                .font(.system(size: 8, weight: .black, design: .monospaced))
-                                .disabled(state.dataUpdateLog.isEmpty)
-                        }
-                        if let logExportError {
-                            Text(logExportError).font(.system(size: 8, design: .monospaced)).foregroundStyle(PipTheme.danger)
-                        }
-                        if state.dataUpdateLog.isEmpty {
-                            Text("ENABLE LOGGING TO CAPTURE LIVE RECORD UPDATES")
-                                .font(.system(size: 8, design: .monospaced)).foregroundStyle(PipTheme.muted)
-                        } else {
-                            ForEach(state.dataUpdateLog.suffix(250).reversed(), id: \.self) { entry in
-                                Text(entry)
-                                    .font(.system(size: 7, design: .monospaced))
-                                    .foregroundStyle(PipTheme.pale)
-                                    .textSelection(.enabled)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                            }
-                        }
-                    }
-                    TextField("SEARCH PATH OR VALUE", text: $search)
-                        .font(.system(size: 10, design: .monospaced)).padding(9)
-                        .background(PipTheme.panel)
-                        .overlay(Rectangle().stroke(PipTheme.amberDim.opacity(0.5)))
-                        .foregroundStyle(PipTheme.pale)
-                    PipPanel(title: "DATABASE NODES // \(filteredEntries.count)") {
-                        if filteredEntries.isEmpty {
-                            Text(state.databaseEntries.isEmpty ? "WAITING FOR GAME DATA" : "NO MATCHING VALUES")
-                                .font(.system(size: 9, design: .monospaced)).foregroundStyle(PipTheme.muted)
-                        }
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(filteredEntries) { entry in
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(entry.path)
-                                        .font(.system(size: 8, weight: .bold, design: .monospaced))
-                                        .foregroundStyle(PipTheme.amber)
-                                        .textSelection(.enabled)
-                                    Text(entry.value)
-                                        .font(.system(size: 9, design: .monospaced))
-                                        .foregroundStyle(PipTheme.pale)
-                                        .textSelection(.enabled)
-                                }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.vertical, 5)
-                                Rectangle().fill(PipTheme.amberDim.opacity(0.18)).frame(height: 1)
-                            }
-                        }
-                    }
-                }
-                .padding(12)
-            }
-            .background(PipTheme.background)
-            .fileExporter(
-                isPresented: $showingExporter,
-                document: DiagnosticTextDocument(text: diagnosticText),
-                contentType: .plainText,
-                defaultFilename: "Atta-Boy-Diagnostics-\(Date.now.formatted(.iso8601.year().month().day())).txt"
-            ) { result in
-                if case .failure(let error) = result { exportError = error.localizedDescription }
-                else { exportError = nil }
-            }
-            .fileExporter(
-                isPresented: $showingLogExporter,
-                document: DiagnosticTextDocument(text: state.dataUpdateLog.joined(separator: "\n")),
-                contentType: .plainText,
-                defaultFilename: "Atta-Boy-Update-Log-\(Date.now.formatted(.iso8601.year().month().day())).txt"
-            ) { result in
-                if case .failure(let error) = result { logExportError = error.localizedDescription }
-                else { logExportError = nil }
+    private var rows: [LiveDatabaseEntry] {
+        if log {
+            return state.dataUpdateLog.enumerated().reversed().compactMap { index, line in
+                search.isEmpty || line.localizedCaseInsensitiveContains(search)
+                    ? LiveDatabaseEntry(path: String(index), value: line) : nil
             }
         }
-        .tint(PipTheme.amber)
+        return state.databaseEntries.filter { entry in
+            (category == "ALL" || root(entry.path) == category) &&
+                (search.isEmpty || entry.path.localizedCaseInsensitiveContains(search) || entry.value.localizedCaseInsensitiveContains(search))
+        }
+    }
+
+    private func prepare(copy: Bool) {
+        let text = log ? state.dataUpdateLog.joined(separator: "\n") : state.diagnosticExportText
+        if copy {
+            UIPasteboard.general.string = text
+            state.lastActionStatus = "Copied to clipboard"
+        } else {
+            document = DiagnosticTextDocument(text: text)
+            exporting = true
+        }
+    }
+
+    var body: some View {
+        let visible = rows
+        let empty = log ? state.dataUpdateLog.isEmpty : state.databaseEntries.isEmpty
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 10) {
+                ScreenHeader(title: "DATA", subtitle: "\(state.databaseEntries.count) VALUES  /  \(visible.count) MATCHES")
+                FilterBar(choices: ["DATABASE", "UPDATE LOG"], selection: $mode)
+                HStack {
+                    Button("COPY ALL") { prepare(copy: true) }
+                    Button("SAVE TXT") { prepare(copy: false) }
+                }.disabled(empty)
+                Text("Full exports may include private save, character and quest data. Review before sharing.")
+                    .foregroundStyle(PipTheme.muted)
+                if log {
+                    Toggle("RECORD UPDATES", isOn: Binding(get: { state.dataUpdateLoggerEnabled }, set: state.setDataUpdateLoggerEnabled))
+                    Button("CLEAR LOG") { state.clearDataUpdateLog() }
+                } else {
+                    let roots = Set(state.databaseEntries.map { root($0.path) }).sorted()
+                    FilterBar(choices: ["ALL"] + roots.filter { $0 != "ALL" }, selection: $category)
+                }
+                Field(title: "SEARCH PATH OR VALUE", text: $search)
+                if visible.isEmpty { Text(log ? "No matching updates" : "No matching values") }
+                ForEach(visible) { entry in
+                    VStack(alignment: .leading, spacing: 4) {
+                        if !log { Text(entry.path).bold().foregroundStyle(PipTheme.amber) }
+                        Text(entry.value).foregroundStyle(PipTheme.pale)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(10).background(PipTheme.panel).textSelection(.enabled)
+                }
+            }.padding(12)
+        }
+        .fileExporter(isPresented: $exporting, document: document, contentType: .plainText,
+                      defaultFilename: "Fallout-Companion-\(state.worldName)-\(log ? "Log" : "Data").txt") { result in
+            switch result {
+            case .success: state.lastActionStatus = "Saved file"
+            case .failure(let error): state.lastActionStatus = error.localizedDescription
+            }
+        }
     }
 }

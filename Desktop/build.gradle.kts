@@ -23,29 +23,36 @@ dependencies {
     implementation(compose.desktop.currentOs)
     implementation(compose.material3)
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
     implementation("org.json:json:20250517")
     testImplementation("junit:junit:4.13.2")
 }
-kotlin { compilerOptions.jvmTarget.set(JvmTarget.JVM_21) }
+kotlin {
+    compilerOptions.jvmTarget.set(JvmTarget.JVM_21)
+    sourceSets["main"].kotlin.srcDir("../Shared/kotlin")
+    sourceSets["test"].kotlin.srcDir("../Shared/test")
+}
 tasks.test { useJUnit() }
 compose.desktop {
     application {
         // MainEntry.kt owns the real JVM main() used by both Linux and Windows launchers.
         mainClass = "com.falloutlondon.companion.desktop.MainEntryKt"
+        buildTypes.release.proguard.isEnabled.set(false)
         nativeDistributions {
-            packageName = "Fallout London Companion"
+            modules("java.prefs", "java.desktop", "java.logging", "jdk.unsupported")
+            packageName = "Fallout Companion"
             packageVersion = nativePackageVersion
-            description = "Fallout London Companion desktop client"
-            vendor = "Fallout London Companion"
+            description = "Fallout Companion desktop client"
+            vendor = "Fallout Companion"
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
             windows {
-                menuGroup = "Fallout London Companion"
+                menuGroup = "Fallout Companion"
                 shortcut = true
                 dirChooser = true
                 iconFile.set(project.file("src/main/resources/app.ico"))
             }
             linux {
-                packageName = "fallout-london-companion"
+                packageName = "fallout-companion"
                 appCategory = "Utility"
                 iconFile.set(project.file("src/main/resources/app.png"))
             }
@@ -54,4 +61,8 @@ compose.desktop {
 }
 
 // Share the iOS world map textures.
-tasks.processResources { from("../Assets/Maps") { into("maps") } }
+tasks.processResources {
+    from("../Assets/Maps") { into("maps") }
+    from("../Assets/FalloutCompanion.png")
+    from("../Shared/demo")
+}

@@ -1,115 +1,63 @@
-# Fallout London Companion (ATTA-Boy)
+# Fallout Companion
 
 <p align="center">
-  <img src="Assets/AppIcon-Original.png" alt="Default ATTA-Boy app icon" width="256">
+  <img src="Assets/FalloutCompanion.png" alt="Amber radio tower inside a gear" width="150">
 </p>
 
-An independent, open-source, multi-platform **ATTA-Boy-style companion app** for **Fallout: London** and **Fallout 4 (Commonwealth)**. Choose the game world in Settings while keeping the same ATTA-Boy interface. Connect to a PC running the game over your trusted home network and view Pip-Boy data on a second screen.
+Fallout Companion is a second screen for **Fallout: London** and **Fallout 4** on PC. It runs on iPhone, iPad, Android phones and tablets, Android TV, Fire TV, Windows and Linux.
 
-> **Not affiliated with, endorsed by, or sponsored by Bethesda or Team FOLON.** See [Legal and attribution](#legal-and-attribution).
+With thanks to **Bethesda** and **Team FOLON**. This is an independent fan project.
 
-| | |
+## Get started
+
+1. Enable the companion service in the game settings. Restart the game if needed and open a save.
+2. Put the PC and the companion on the same trusted home network. Allow local network access when prompted.
+3. Open **Fallout Companion**. In **Settings**, choose **London** or **Commonwealth**. Discovery starts automatically when demo mode is off.
+4. Look for **Live Data** before sending commands. To connect directly, enter the PC's LAN IP in **Game Link**. The desktop app also tries **127.0.0.1** on the game PC when discovery is silent and no address is saved.
+
+**Demo / Saved Data** uses that world's last saved snapshot or an included sample. This mode is read-only. Each world remembers its own PC, snapshot and map style. Use **Forget PC** for an outdated address and **Clear Snapshot** to remove saved game data. Desktop users can launch with `--demo` to try the app offline.
+
+## Troubleshooting the connection
+
+| What you see | What to check |
 |---|---|
-| **Current project version** | `1.08` (latest published release; see [Releases](../../releases)) |
-| **Platforms** | iPhone / iPad, Android mobile, Android TV / Fire TV build, Windows, Linux |
-| **Game host** | Fallout 4 or Fallout: London running on PC; companion device and PC should be on the same private network |
-| **Project state** | Active development. Platform builds are automated, but Android and desktop interfaces are not yet at iOS parity. Future releases are blocked until the cross-platform UI parity contract passes. |
+| Searching for game | Enable the in-game companion service. Check the selected Wi-Fi, client isolation, VPN routing and PC firewall. |
+| Game busy | Disconnect another companion and allow retries to run. |
+| No reply on UDP 28000 | Enter the PC IP under Game Link. Direct connection uses TCP 27000. |
+| Waiting for data | Enter a loaded save. A socket or handshake alone does not supply player data. |
+| Local network permission | Check Local Network on iPhone or iPad and Nearby Devices on Android 17 or newer. |
+| Demo or Cached | Disable Demo / Saved Data for the selected world. |
 
-## Features
+Keep the service on a trusted private network. It has no login or encryption. Do not forward the ports to the internet. Diagnostics can include save details, character names, items and quests. Review them before sharing.
 
-- **STAT** — HP and AP, radiation, carry weight, level and XP, SPECIAL, limb condition and active effects.
-- **INV** — categorized inventory, search and item details.
-- **DATA** — quests and objectives, plus a searchable browser over the live game database. iOS supports copying or saving the data view as text.
-- **MAP** — London / Commonwealth world selection, bundled offline world textures on iOS, player coordinates, local-map snapshots, and live game-provided location/player markers. Commonwealth includes six selectable map styles; see [map integration status](#global-map-integration).
-- **RADIO** — station list and station state.
-- **Medical** — manual Stimpak / RadAway actions and optional Auto-Stimpak.
-- **Demo mode** — sample data for exploring the interface without a live game connection.
+## Screens
 
-The game remains authoritative. The app should only report an action as completed when the game confirms it or a subsequent game update reflects it.
-
-## Global map integration
-
-The iOS map screen now renders bundled offline world textures for the selected game profile:
-
-- **Fallout: London:** Carda's 4K greyscale map texture at `Assets/Maps/London/mapgreyscale-4k.png`.
-- **Fallout 4 — Commonwealth:** six map variants in `Assets/Maps/Commonwealth/`: original greyscale, original color, 4K greyscale, 4K thread-level, satellite, and satellite color.
-- **Map styles:** Commonwealth style selection is saved independently from the selected game world.
-- **Live overlays:** player position and discovered/visible game locations are plotted over the selected texture. Selecting a location retains the existing fast-travel confirmation flow.
-- **Calibration:** each texture uses its own source-defined image anchor points. Satellite maps retain their distinct negative-X and extended-Y anchors; image dimensions are read from the bundled texture at runtime.
-- **Local map:** the live local-map snapshot remains a separate panel and is not replaced by the offline global map.
-
-The existing game-world selector remains the single switch between London and Commonwealth. Changing worlds continues to clear the live session and cached map data before reconnecting. **Bundled map rendering and profile selection are not yet at parity on Android, Windows, or Linux.** See the [cross-platform UI parity contract](Documentation/PLATFORM_UI_PARITY.md); this gap blocks future releases.
-
-See [multi-game support](Documentation/MULTI_GAME_SUPPORT.md), [London map attribution/calibration](Documentation/LONDON_MAP.md), and the [Commonwealth map asset notes](Assets/Maps/Commonwealth/README.md).
-
-## Install
-
-Download the latest published packages from [GitHub Releases](../../releases). Check downloaded files against the matching `SHA256SUMS-X.YY.txt` attachment when provided.
-
-| Platform | Package | Notes |
-|---|---|---|
-| **iPhone / iPad** | `…-iOS-unsigned.ipa` | Unsigned IPA. Sign it with a compatible sideloading tool and your Apple ID before installation. |
-| **Android mobile** | `…-Android-Mobile.apk` | Debug APK for sideloading/testing; not a Play Store release. |
-| **Android TV / Fire TV** | `…-Android-TV-Fire-TV.apk` | Separate TV-flavor debug APK. Remote-navigation and full TV interface parity are still in development. |
-| **Windows** | `.msi`, portable `.exe`, or portable `.zip` | Installer or portable package. |
-| **Linux** | `.AppImage`, `.deb`, `.rpm`, or `.flatpak` | Choose the package format appropriate for your distribution. |
-
-The iOS IPA is unsigned. Android packages are debug builds intended for direct installation and testing.
-
-## Connect to your game
-
-1. Start Fallout 4 / Fallout: London on your PC and load into the game.
-2. Put the companion device and gaming PC on the **same private network** (home Wi-Fi, not a guest network).
-3. Open ATTA-Boy and select **Auto Discover**. If discovery fails, enter the gaming PC's local IP address and use **Connect**.
-
-Find the PC's IPv4 address on Windows by running `ipconfig` in a terminal and checking the active network adapter.
-
-### Connection and troubleshooting
-
-- Auto-discovery uses UDP port **28000**; the game companion service responds from its own address.
-- The data and command stream uses TCP port **27000**.
-- If discovery fails, check that the game is running, both devices are on the same subnet, and the router is not isolating wireless clients. Try entering the PC's IP manually.
-- Allow the game through Windows Firewall on **private** networks.
-- On iOS, allow **Local Network** access when prompted. If previously denied, enable it in iOS Settings.
-- The companion service may accept only one companion at a time. Close other companion apps and retry if the game reports that it is busy.
-
-## Safety notes
-
-- **Use only on a trusted private network.** The Pip-Boy protocol has **no authentication and no encryption**. A device that can reach the game service may be able to read game data and send commands. Never expose TCP 27000 or UDP 28000 to the public internet or configure port forwarding for them.
-- **Auto-Stimpak** is opt-in and off by default. It is rate-limited, waits for a confirmed HP increase before another use, and disables itself if the game reports an error.
-- Fast Travel and Radio control remain behind an **Experimental commands** setting because their command arguments have not been verified against a live Fallout: London session.
-
-## Project status: verified and outstanding
-
-CI provides automated tests and build/package workflows for iOS, Android (mobile and TV flavors), Windows and Linux. These checks verify the configured code, tests and packaging steps; **they do not replace testing against a real Fallout: London or Fallout 4 session**.
-
-| Area | Current state |
+| Tab | What you can do |
 |---|---|
-| Protocol framing, handshake, heartbeat and binary database updates | Implemented; covered by synthetic protocol fixtures and tests |
-| UDP discovery and TCP connection | Implemented; device/router/game-version validation remains necessary |
-| STAT / INV / DATA / MAP / RADIO / QUESTS | iOS is the reference; Android and desktop UI parity is incomplete and blocks future releases |
-| Fallout 4 / Fallout: London world selector | Implemented |
-| London global-map texture | Bundled and rendered on iOS with live player/location overlays |
-| Local-map snapshot rendering | Implemented on iOS; real-packet validation remains outstanding |
-| Stimpak / RadAway actions | Implemented; command behavior needs live-game validation |
-| Fast travel, radio toggle and other experimental commands | **Unverified against a live Fallout: London session** |
-| Android TV / Fire TV | Build flavor and asset foundation present; full TV UI, D-pad focus behavior and remote validation remain in development |
-| Xbox | Not supported |
+| STAT | Check health, action points, radiation, XP, carrying weight, S.P.E.C.I.A.L., limbs, perks and effects. Enable Auto-Stimpak only if you want automatic item use. |
+| MAP | Browse Carda's London map or six Commonwealth styles. Zoom, pan, inspect available locations and save local notes. Connected games can supply local maps, player position and travel targets. |
+| ITEMS | Search inventory by category or filter. Inspect equipment, favorites and legendary items. Open Doctor's Bag for aid and treatment. |
+| RADIO | View station availability and request station changes. Sound and volume remain in the game. |
+| QUESTS | Inspect objectives, filter progress and request changes to tracking when the required IDs are available. |
+| DATA | Filter the game database by section, path or value. Record updates, copy complete results or save a text diagnostic. |
 
-The app does not assume that a Fallout 4 command or numeric identifier is automatically valid in Fallout: London.
+A request can be rejected or ignored by a particular game runtime. Check the game for the outcome. Gameplay commands are disabled in offline mode.
 
-**Most useful contribution:** a sanitized capture from a real Fallout: London session, including the initial handshake, several minutes of updates and a local-map packet. Remove personal/network information before sharing.
+## Builds
 
-## Platform technology
+Use [Releases](../../releases) for published versions or [Actions](../../actions) for development packages. Check the branch and commit before testing. The current rebuild uses the name **Fallout Companion**. Earlier releases use the previous branding.
 
-| Platform | UI / language | Build output |
+| Platform | Files | Notes |
 |---|---|---|
-| iPhone / iPad | SwiftUI | Unsigned IPA |
-| Android mobile / TV | Kotlin + Jetpack Compose | Mobile and TV-flavor debug APKs |
-| Windows | Kotlin/JVM + Compose Multiplatform | MSI, portable EXE and ZIP |
-| Linux | Kotlin/JVM + Compose Multiplatform | AppImage, DEB, RPM and Flatpak |
+| iOS / iPadOS | Unsigned IPA | Sign before installing through a compatible sideloading tool. |
+| Android | Mobile debug APK | Minimum API 26. |
+| Android TV / Fire TV | Separate TV debug APK | Minimum API 23. Use the remote's direction keys, Select and Back. |
+| Windows | MSI, portable EXE and ZIP | Extract the portable package and keep the bundled runtime beside the launcher. |
+| Linux x86-64 | AppImage, DEB, RPM and Flatpak | Make the AppImage executable after downloading. A working graphical session is required. |
 
-iOS is the visual and interaction reference implementation. Android and desktop currently use separate UI implementations; they must reproduce the same screens and workflows. See [PLATFORM_UI_PARITY.md](Documentation/PLATFORM_UI_PARITY.md). Protocol changes must also remain consistent across implementations.
+If an AppImage host lacks FUSE, run the executable with `--appimage-extract-and-run`. The desktop client ships its own Java runtime. Android debug certificates can differ between CI runners. Back up important diagnostics before replacing an installation.
+
+The Android and desktop clients compile the same [Kotlin screens and transport](Shared/kotlin). The Apple client uses [SwiftUI](Sources). Both read the same two offline samples, with a common palette, six-tab order and collapsible panels. See [platform checks](Documentation/PLATFORM_UI_PARITY.md) and the [release process](Documentation/RELEASING.md).
 
 ## Protocol
 
@@ -143,7 +91,7 @@ Community reverse-engineering references used for research and cross-checking (n
 8. [Pipboy Explorations](https://github.com/mattbaker/pipboy-explorations)
 9. [Pip-Boy Companion App Enabler (AE)](https://www.nexusmods.com/fallout4/mods/108133) — context on companion-service availability in modern Fallout 4 runtimes; not a protocol specification.
 
-These references describe the Fallout 4 protocol. Upstream projects retain their own licenses; GPL-licensed code must not be copied here without a deliberate license-compatibility review.
+These references describe the Fallout 4 protocol. Upstream projects retain their own licenses. GPL-licensed code must not be copied here without a deliberate license-compatibility review.
 
 ## Building from source
 
@@ -168,8 +116,6 @@ The Fallout: London global-map texture is © its creator, **Carda**, and is dist
 
 ### Project icon and game trademarks
 
-The repository includes a default ATTA-Boy project icon for convenience. Android and desktop CI retrieve the corresponding PNG from the original companion repository at pinned commit `b2e544f4279ddfbe3184b573de04b4104906f7f3`; see [ASSETS.md](Documentation/ASSETS.md) for provenance and build details. **This is not a locked or mandatory icon:** this is an open-source project, and anyone creating a fork may replace, modify or remove the icon and use their own branding. Fork maintainers should update relevant asset references and CI configuration as needed.
+The current radio-tower icon and TV banner were created for Fallout Companion. See [asset provenance](Documentation/ASSETS.md). Forks may change the branding. The earlier icon and the source packs remain available as historical references.
 
-Do not commit Bethesda game assets, decompiled proprietary code, private Team FOLON material or permission correspondence. Fallout, Pip-Boy and related marks and assets belong to their respective owners. This independent companion does not imply endorsement or affiliation.
-
-**WITH THANKS TO TEAM FOLON**
+Fallout and related marks belong to their respective owners. Do not publish private correspondence or proprietary game data with bug reports.

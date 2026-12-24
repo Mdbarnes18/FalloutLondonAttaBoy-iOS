@@ -1,10 +1,10 @@
-name: Build Fallout London Companion Windows
+name: Build Fallout Companion Windows
 
 on:
   push:
     branches: [dev, main]
   pull_request:
-    branches: [main]
+    branches: [dev, main]
   workflow_dispatch:
 
 concurrency:
@@ -20,11 +20,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Restore approved app icon
+      - name: Install Fallout Companion icon
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force "src/main/resources" | Out-Null
-          Copy-Item ..\Assets\AppIcon-Original.png src/main/resources/app.png
+          Copy-Item ..\Assets\FalloutCompanion.png src/main/resources/app.png
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -42,19 +42,24 @@ jobs:
       - name: Build portable self-extracting EXE
         shell: pwsh
         run: |
-          $app = "build\compose\binaries\main-release\app\Fallout London Companion"
-          $archive = "$env:RUNNER_TEMP\FalloutLondonCompanion-portable.7z"
+          $app = "build\compose\binaries\main-release\app\Fallout Companion"
+          $app = (Resolve-Path -LiteralPath $app).Path
+          $archive = "$env:RUNNER_TEMP\FalloutCompanion-portable.7z"
           $config = "$env:RUNNER_TEMP\portable-config.txt"
           $sfx = "C:\Program Files\7-Zip\7z.sfx"
-          $output = "$env:GITHUB_WORKSPACE\Fallout London Companion Windows Portable.exe"
+          $output = "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.exe"
           @'
           ;!@Install@!UTF-8!
-          RunProgram="Fallout London Companion\Fallout London Companion.exe"
+          RunProgram="Fallout Companion\Fallout Companion.exe"
           GUIMode="2"
           ;!@InstallEnd@!
           '@ | Set-Content -Encoding UTF8 $config
-          & 7z a -mx=9 $archive $app
-          if ($LASTEXITCODE -ne 0) { throw "7-Zip failed with exit code $LASTEXITCODE" }
+          # Store only the product folder, never Gradle's build path.
+          Push-Location -LiteralPath (Split-Path -Parent $app)
+          try {
+            & 7z a -mx=7 $archive 'Fallout Companion'
+            if ($LASTEXITCODE -ne 0) { throw "7-Zip failed with exit code $LASTEXITCODE" }
+          } finally { Pop-Location }
           $outputStream = [System.IO.File]::Create($output)
           try {
             foreach ($source in @($sfx, $config, $archive)) {
@@ -63,19 +68,43 @@ jobs:
             }
           } finally { $outputStream.Dispose() }
           if (-not (Test-Path $output)) { throw "Portable EXE was not created" }
-          $zip = "$env:GITHUB_WORKSPACE\Fallout London Companion Windows Portable.zip"
-          Compress-Archive -Path $app -DestinationPath $zip -CompressionLevel Optimal
+          $zip = "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.zip"
+          [System.IO.Compression.ZipFile]::CreateFromDirectory($app, $zip, [System.IO.Compression.CompressionLevel]::Optimal, $true)
           if (-not (Test-Path $zip)) { throw "Portable ZIP was not created" }
+      - name: Test the extracted portable EXE and ZIP
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'portable-check'
+          & 7z x -y "-o$out" "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Cannot extract portable EXE" }
+          Expand-Archive -LiteralPath "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.zip" -DestinationPath "$out-zip"
+          foreach ($folder in @($out,"$out-zip")) {
+            $exe = Join-Path $folder 'Fallout Companion\Fallout Companion.exe'
+            if (!(Test-Path -LiteralPath $exe -PathType Leaf)) {
+              Get-ChildItem -LiteralPath $folder -Filter '*.exe' -Recurse | ForEach-Object FullName
+              throw "Archive missing launcher at $exe"
+            }
+            $process = Start-Process -FilePath $exe -ArgumentList '--demo' -WorkingDirectory (Split-Path -Parent $exe) -PassThru
+            try {
+              Start-Sleep -Seconds 9
+              $process.Refresh()
+              if ($process.HasExited) { throw "Windows client exited early with code $($process.ExitCode)" }
+              Write-Host "Running $exe in offline demo mode"
+            } finally {
+              if (!$process.HasExited) { Stop-Process -Id $process.Id }
+            }
+          }
       - name: Collect Windows artifacts
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE\release" | Out-Null
-          Copy-Item (Get-ChildItem "build\compose\binaries\main-release\msi\*.msi" | Select-Object -First 1).FullName "$env:GITHUB_WORKSPACE\release\Fallout London Companion Windows Installer.msi"
-          Copy-Item "$env:GITHUB_WORKSPACE\Fallout London Companion Windows Portable.exe" "$env:GITHUB_WORKSPACE\release\"
-          Copy-Item "$env:GITHUB_WORKSPACE\Fallout London Companion Windows Portable.zip" "$env:GITHUB_WORKSPACE\release\"
+          Copy-Item (Get-ChildItem "build\compose\binaries\main-release\msi\*.msi" | Select-Object -First 1).FullName "$env:GITHUB_WORKSPACE\release\Fallout Companion Windows Installer.msi"
+          Copy-Item "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.exe" "$env:GITHUB_WORKSPACE\release\"
+          Copy-Item "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.zip" "$env:GITHUB_WORKSPACE\release\"
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Fallout-London-Companion-windows
+          name: Fallout-Companion-windows
           path: release/*
           if-no-files-found: error
