@@ -87,24 +87,46 @@ enum GameWorld: String, CaseIterable, Identifiable {
 @MainActor
 final class AttaBoyState: ObservableObject {
     @Published private(set) var gameWorld: GameWorld = GameWorld(rawValue: UserDefaults.standard.string(forKey: "gameWorld") ?? "") ?? .london
-    @Published private(set) var demoModeEnabled = UserDefaults.standard.object(forKey: "demoMode_FALLOUT_LONDON") as? Bool ?? true
-    @Published var selectedTab: AppTab = .status
+    @Published private(set) var demoModeEnabled = false
+    @Published var selectedTab: AppTab = .status {
+        didSet { if selectedTab == .data { refreshBrowser() } }
+    }
+    @Published private(set) var cached = false
+    @Published private(set) var hasData = false
+    @Published private(set) var canStim = false
+    @Published private(set) var canRad = false
+    @Published var showingSettings = false
+    private var intent = UUID()
+    private var started = false
+    private var wantsConnection = true
+    private var usedThisEpisode = false
+    private var currentHost = ""
+    private var refreshWork: DispatchWorkItem?
+    private var lastSaved = Date.distantPast
+    private var lastBrowserRefresh = Date.distantPast
+    private let disk = DispatchQueue(label: "companion.snapshot", qos: .utility)
+    var sourceLabel: String { demoModeEnabled ? (cached ? "CACHED" : "DEMO") : (isLiveData ? "LIVE DATA" : "STANDBY") }
+    var worldName: String { gameWorld == .london ? "LONDON" : "COMMONWEALTH" }
+    private var cacheURL: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("companion-\(worldName).json")
+    }
     @Published var selectedDistrictID = District.all[0].id
     @Published var selectedCategory: ItemCategory = .all
     @Published var selectedStationID = RadioStation.all[0].id
     @Published var isRadioPlaying = false
 
-    @Published var health = 82
-    @Published var maxHealth = 100
-    @Published var actionPoints = 76
-    @Published var maxActionPoints = 100
+    @Published var health = 0
+    @Published var maxHealth = 0
+    @Published var actionPoints = 0
+    @Published var maxActionPoints = 0
     @Published var radiation = 0
     @Published var caps = 0
     @Published var level = 1
     @Published var perkPoints = 0
     @Published var xpProgress = 0.0
-    @Published var carriedWeight = 34.5
-    @Published var maxWeight = 180.0
+    @Published var carriedWeight = 0.0
+    @Published var maxWeight = 0.0
     @Published var specialValues = SpecialStat.all.map(\.value)
     @Published var limbConditions: [String: Int] = [:]
     @Published var activeEffects: [String] = []
@@ -149,40 +171,112 @@ final class AttaBoyState: ObservableObject {
         completedQuestIDs = Set(UserDefaults.standard.stringArray(forKey: "completedQuestIDs") ?? [])
         equippedItemIDs = Set(UserDefaults.standard.stringArray(forKey: "equippedItemIDs") ?? ["service-rifle", "leather-coat"])
 
-        connectionService.onStateChange = { [weak self] newState in
-            Task { @MainActor in
-                guard let self else { return }
+        demoModeEnabled = UserDefaults.standard.bool(forKey: "demoMode_\(initialWorld.rawValue)")
+        connectionHost = UserDefaults.standard.string(forKey: "host_\(initialWorld.rawValue)") ??
+            UserDefaults.standard.string(forKey: "attaBoy.lastGameHost") ?? ""
+        connectionService.onStateChange = { [weak self] id, newState, host in
+            DispatchQueue.main.async { [weak self] in
+                guard let self, id == self.intent, !self.demoModeEnabled else { return }
                 self.connectionState = newState
-                if self.dataUpdateLoggerEnabled {
-                    switch newState {
-                    case .connected: self.appendDataUpdateLog("New connection established.")
-                    case .failed(let reason): self.appendDataUpdateLog("Connection Error: " + reason)
-                    case .disconnected: self.appendDataUpdateLog("Connection Lost.")
-                    case .discovering, .connecting, .reconnecting: break
-                    }
-                }
-                if newState != .connected { self.isLiveData = false }
-                if newState == .connected {
-                    self.database.reset()
-                    if self.dataUpdateLoggerEnabled { self.appendDataUpdateLog("Root Object resetted.") }
-                    self.isLiveData = false
-                    self.liveInventory = []
-                    self.liveQuests = []
-                    self.liveRadioStations = []
-                    self.liveMapLocations = []
-                    self.livePerks = []
-                    self.databaseEntries = []
-                    self.localMap = nil
-                    self.playerPosition = nil
-                    self.serverVersion = ""
-                    self.serverLanguage = ""
-                    self.lastActionStatus = nil
-                }
+                self.currentHost = host ?? ""
+                if self.dataUpdateLoggerEnabled { self.appendDataUpdateLog(self.connectionLabel) }
+                if newState == .connected || self.hasData { self.clearSession() }
             }
         }
-        connectionService.onUpdate = { [weak self] update in
-            Task { @MainActor in self?.apply(update) }
+        connectionService.onUpdate = { [weak self] id, update in
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.intent == id, !self.demoModeEnabled, self.connectionState == .connected else { return }
+                self.apply(update)
+            }
         }
+    }
+
+    func startIfNeeded() {
+        guard !started else { return }
+        started = true
+        if demoModeEnabled { loadOffline() } else { discoverGame() }
+    }
+
+    func resumeIfNeeded() {
+        guard started, wantsConnection, !demoModeEnabled else { return }
+        if case .failed = connectionState { discoverGame() }
+    }
+
+    private func clearSession() {
+        refreshWork?.cancel()
+        refreshWork = nil
+        database.reset()
+        hasData = false
+        isLiveData = false
+        cached = false
+        usedThisEpisode = false
+        canStim = false
+        canRad = false
+        liveInventory = []
+        liveQuests = []
+        liveRadioStations = []
+        liveMapLocations = []
+        livePerks = []
+        databaseEntries = []
+        localMap = nil
+        playerPosition = nil
+        serverVersion = ""
+        serverLanguage = ""
+        lastActionStatus = nil
+        health = 0
+        maxHealth = 0
+        actionPoints = 0
+        maxActionPoints = 0
+        carriedWeight = 0
+        maxWeight = 0
+        level = 0
+        caps = 0
+        perkPoints = 0
+        radiation = 0
+        xpProgress = 0
+        specialValues = Array(repeating: 0, count: 7)
+        limbConditions = [:]
+        activeEffects = []
+        lastSaved = .distantPast
+        lastBrowserRefresh = .distantPast
+    }
+
+    private func loadOffline() {
+        disconnectGame()
+        let id = intent
+        let file = cacheURL
+        let name = worldName
+        disk.async { [weak self] in
+            let saved = try? Data(contentsOf: file)
+            let sample = Bundle.main.url(forResource: name, withExtension: "txt")
+                .flatMap { try? Data(contentsOf: $0) }
+                .flatMap { Data(base64Encoded: $0, options: .ignoreUnknownCharacters) }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.intent == id, self.demoModeEnabled else { return }
+                if let saved, self.database.restoreSnapshot(saved), !self.database.objectChildren().isEmpty {
+                    self.cached = true
+                } else if let sample {
+                    self.database.reset()
+                    _ = self.database.apply(PipboyPacketDecoder.decode(type: 3, payload: sample), includeEvents: false)
+                }
+                self.localMap = self.database.localMap
+                self.refreshLiveData()
+            }
+        }
+    }
+
+    func removeSnapshot() {
+        let file = cacheURL
+        disk.async { try? FileManager.default.removeItem(at: file) }
+        if demoModeEnabled { loadOffline() }
+        lastActionStatus = "Removed saved snapshot"
+    }
+
+    func forgetPC() {
+        UserDefaults.standard.removeObject(forKey: "host_\(gameWorld.rawValue)")
+        UserDefaults.standard.removeObject(forKey: "attaBoy.lastGameHost")
+        connectionHost = ""
+        if !demoModeEnabled { disconnectGame() }
     }
 
     func setDataUpdateLoggerEnabled(_ enabled: Bool) {
@@ -201,7 +295,7 @@ final class AttaBoyState: ObservableObject {
     }
 
     var diagnosticExportText: String {
-        let source = demoModeEnabled ? "DEMO / CACHED" : (isLiveData ? "LIVE GAME" : "NO LIVE SESSION")
+        let source = sourceLabel
         return database.diagnosticExportText(
             gameWorld: gameWorld.title,
             dataSource: source,
@@ -223,15 +317,15 @@ final class AttaBoyState: ObservableObject {
     }
 
     var connectionLabel: String {
-        switch connectionState {
-        case .disconnected: "NOT CONNECTED"
+        if demoModeEnabled { return "OFFLINE · READ ONLY" }
+        return switch connectionState {
+        case .disconnected: "DISCONNECTED"
         case .discovering: "SEARCHING FOR GAME"
-        case .connecting: "CONNECTING"
+        case .connecting: "CONNECTING · " + currentHost
         case .connected:
-            if !serverVersion.isEmpty { "CONNECTED · FALLOUT \(serverVersion)" }
-            else { isLiveData ? "CONNECTED · LIVE DATA" : "CONNECTED · WAITING FOR DATA" }
+            "CONNECTED · " + currentHost
         case .reconnecting: "RECONNECTING"
-        case .failed(let reason): "CONNECTION ERROR · \(reason.uppercased())"
+        case .failed(let reason): reason
         }
     }
 
@@ -240,20 +334,10 @@ final class AttaBoyState: ObservableObject {
         gameWorld = world
         selectedMapProfileID = UserDefaults.standard.string(forKey: "mapProfile_\(world.rawValue)") ?? MapTextureProfile.defaultProfileID(for: world)
         UserDefaults.standard.set(world.rawValue, forKey: "gameWorld")
-        demoModeEnabled = UserDefaults.standard.object(forKey: "demoMode_\(world.rawValue)") as? Bool ?? true
-        connectionService.disconnect()
-        connectionState = .disconnected
-        isLiveData = false
-        database.reset()
-        liveInventory = []
-        liveQuests = []
-        liveRadioStations = []
-        liveMapLocations = []
-        livePerks = []
-        databaseEntries = []
-        localMap = nil
-        playerPosition = nil
-        lastActionStatus = "GAME PROFILE CHANGED · RECONNECT TO THE SELECTED GAME"
+        connectionHost = UserDefaults.standard.string(forKey: "host_\(world.rawValue)") ?? ""
+        dataUpdateLog = []
+        demoModeEnabled = UserDefaults.standard.bool(forKey: "demoMode_\(world.rawValue)")
+        if demoModeEnabled { loadOffline() } else { discoverGame() }
     }
 
     func selectMapProfile(_ profileID: String) {
@@ -265,34 +349,32 @@ final class AttaBoyState: ObservableObject {
     func setDemoModeEnabled(_ enabled: Bool) {
         demoModeEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: "demoMode_\(gameWorld.rawValue)")
-        if enabled {
-            disconnectGame()
-            lastActionStatus = "DEMO MODE ENABLED · LIVE GAME ACTIONS DISABLED"
-        } else {
-            lastActionStatus = "DEMO MODE DISABLED · CONNECT TO THE SELECTED GAME"
-        }
+        if enabled { loadOffline() } else { discoverGame() }
     }
 
-    func discoverGame() {
-        guard !demoModeEnabled else {
-            lastActionStatus = "DISABLE DEMO MODE BEFORE CONNECTING"
-            return
-        }
-        connectionService.disconnect()
-        connectionService.discoverAndConnect()
-    }
+    func discoverGame() { open(manual: nil) }
 
     func connectToGame(host: String) {
-        let trimmed = host.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        connectionHost = trimmed
-        connectionService.connect(host: trimmed)
+        let value = host.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return }
+        open(manual: value)
+    }
+
+    private func open(manual: String?) {
+        guard !demoModeEnabled else { return }
+        intent = UUID()
+        clearSession()
+        wantsConnection = true
+        connectionState = manual == nil ? .discovering : .connecting
+        connectionService.start(id: intent, manual: manual, saved: connectionHost)
     }
 
     func disconnectGame() {
+        intent = UUID()
+        wantsConnection = false
         connectionService.disconnect()
         connectionState = .disconnected
-        isLiveData = false
+        clearSession()
     }
 
     func selectDistrict(_ district: District) {
@@ -319,8 +401,8 @@ final class AttaBoyState: ObservableObject {
         click()
     }
     func toggleLiveRadio(_ station: LiveRadioStation) {
-        guard requireLiveConnection("RADIO") else { return }
-        connectionService.sendRPC(type: 12, args: [Int(station.id)])
+        guard station.inRange || station.active, requireLiveConnection("RADIO") else { return }
+        connectionService.sendRPC(id: intent, type: 12, args: [Int(station.id)])
         lastActionStatus = "RADIO REQUEST SENT"
         click()
     }
@@ -330,31 +412,31 @@ final class AttaBoyState: ObservableObject {
             lastActionStatus = "QUEST ACTION UNAVAILABLE · MISSING GAME IDS"
             return
         }
-        connectionService.sendRPC(type: 5, args: [formID, instance, type])
+        connectionService.sendRPC(id: intent, type: 5, args: [formID, instance, type])
         lastActionStatus = "QUEST MARKER REQUEST SENT"
         click()
     }
     func requestLocalMapSnapshot() {
         guard requireLiveConnection("LOCAL MAP REQUEST") else { return }
-        connectionService.sendRPC(type: 13, args: [])
+        connectionService.sendRPC(id: intent, type: 13, args: [])
         lastActionStatus = "LOCAL MAP REQUEST SENT"
         click()
     }
     func setCustomMapMarker(x: Double, y: Double) {
         guard requireLiveConnection("MAP MARKER") else { return }
-        connectionService.sendRPC(type: 6, args: [x, y, true])
+        connectionService.sendRPC(id: intent, type: 6, args: [x, y, true])
         lastActionStatus = "MAP MARKER REQUEST SENT"
         click()
     }
     func fastTravel(to location: LiveMapLocation) {
-        guard requireLiveConnection("FAST TRAVEL") else { return }
-        connectionService.sendRPC(type: 9, args: [Int(location.id)])
+        guard location.discovered, liveMapLocations.contains(where: { $0.id == location.id && $0.discovered }), requireLiveConnection("FAST TRAVEL") else { return }
+        connectionService.sendRPC(id: intent, type: 9, args: [Int(location.id)])
         lastActionStatus = "FAST TRAVEL REQUEST SENT · WAITING FOR GAME RESPONSE"
         click()
     }
     func clearCustomMapMarker() {
         guard requireLiveConnection("CLEAR MAP MARKER") else { return }
-        connectionService.sendRPC(type: 7, args: [])
+        connectionService.sendRPC(id: intent, type: 7, args: [])
         lastActionStatus = "MAP MARKER CLEAR REQUEST SENT"
         click()
     }
@@ -366,7 +448,7 @@ final class AttaBoyState: ObservableObject {
             lastActionStatus = "USE ITEM UNAVAILABLE · GAME IDS NOT PRESENT"
             return
         }
-        connectionService.sendRPC(type: 0, args: [handle, stack, version])
+        connectionService.sendRPC(id: intent, type: 0, args: [handle, stack, version])
         lastActionStatus = "USE ITEM REQUEST SENT"
         click()
     }
@@ -378,7 +460,7 @@ final class AttaBoyState: ObservableObject {
             lastActionStatus = "DROP UNAVAILABLE · GAME IDS NOT PRESENT"
             return
         }
-        connectionService.sendRPC(type: 1, args: [handle, min(max(1, count), item.count), version, item.stackIDs])
+        connectionService.sendRPC(id: intent, type: 1, args: [handle, min(max(1, count), item.count), version, item.stackIDs])
         lastActionStatus = "DROP REQUEST SENT"
         click()
     }
@@ -391,7 +473,7 @@ final class AttaBoyState: ObservableObject {
             lastActionStatus = "FAVORITE UNAVAILABLE · GAME IDS NOT PRESENT"
             return
         }
-        connectionService.sendRPC(type: 2, args: [handle, item.stackIDs, slot, version])
+        connectionService.sendRPC(id: intent, type: 2, args: [handle, item.stackIDs, slot, version])
         lastActionStatus = "FAVORITE REQUEST SENT"
         click()
     }
@@ -412,7 +494,7 @@ final class AttaBoyState: ObservableObject {
     }
 
     private func requireLiveConnection(_ action: String) -> Bool {
-        guard case .connected = connectionState, isLiveData else {
+        guard !demoModeEnabled, case .connected = connectionState, isLiveData else {
             lastActionStatus = "\(action) REQUIRES LIVE GAME DATA"
             return false
         }
@@ -432,13 +514,13 @@ final class AttaBoyState: ObservableObject {
             lastActionStatus = "ITEM UNAVAILABLE · GAME DID NOT PROVIDE REQUIRED IDS"
             return
         }
-        connectionService.sendRPC(type: 0, args: [handleID, stackID, version])
+        connectionService.sendRPC(id: intent, type: 0, args: [handleID, stackID, version])
         lastMedicalUse = Date()
         lastActionStatus = "MEDICAL ITEM REQUEST SENT"
         click()
     }
 
-    func click() { AudioServicesPlaySystemSound(1104) }
+    func click() { AttaBoyAudio.shared.play("button_confirm") }
 
     private func apply(_ update: PipboyUpdate) {
         switch update {
@@ -463,7 +545,15 @@ final class AttaBoyState: ObservableObject {
         }
         switch update {
         case .data(let data):
-            if !data.records.isEmpty { refreshLiveData() }
+            guard !data.records.isEmpty, refreshWork == nil else { return }
+            let id = intent
+            let task = DispatchWorkItem { [weak self] in
+                guard let self, self.intent == id else { return }
+                self.refreshWork = nil
+                self.refreshLiveData()
+            }
+            refreshWork = task
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.12, execute: task)
         case .localMap(let map):
             localMap = map
         default:
@@ -472,6 +562,8 @@ final class AttaBoyState: ObservableObject {
     }
 
     private func refreshLiveData() {
+        guard !database.objectChildren().isEmpty else { return }
+        hasData = true
         health = integer("playerinfo.currhp", fallback: health)
         maxHealth = integer("playerinfo.maxhp", fallback: maxHealth)
         actionPoints = integer("playerinfo.currap", fallback: actionPoints)
@@ -480,7 +572,9 @@ final class AttaBoyState: ObservableObject {
         caps = integer("playerinfo.caps", fallback: caps)
         level = integer("playerinfo.xplevel", fallback: level)
         perkPoints = integer("playerinfo.perkpoints", fallback: perkPoints)
-        xpProgress = number("playerinfo.xpprogresspct") ?? xpProgress
+        if let xp = number("playerinfo.xpprogresspct") {
+            xpProgress = min(1, max(0, xp > 1 ? xp / 100 : xp))
+        }
         carriedWeight = number("playerinfo.currweight") ?? carriedWeight
         maxWeight = number("playerinfo.maxweight") ?? maxWeight
         specialValues = (0..<7).map { index in
@@ -505,14 +599,33 @@ final class AttaBoyState: ObservableObject {
         liveRadioStations = parseRadioStations()
         liveMapLocations = parseMapLocations()
         livePerks = parsePerks()
-        databaseEntries = database.flattenedValues()
-            .map { LiveDatabaseEntry(path: $0.key, value: describe($0.value)) }
-            .sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
-        isLiveData = true
-        if autoStimpakEnabled, maxHealth > 0, health > 0,
-           Double(health) / Double(maxHealth) <= autoStimpakThreshold {
-            useMedicalItem(objectIDPath: "inventory.stimpakobjectid", validPath: "inventory.stimpakobjectidisvalid")
+        isLiveData = !demoModeEnabled && connectionState == .connected
+        if selectedTab == .data && Date().timeIntervalSince(lastBrowserRefresh) > 0.8 { refreshBrowser() }
+        guard isLiveData else { return }
+        if !currentHost.isEmpty && connectionHost != currentHost {
+            connectionHost = currentHost
+            UserDefaults.standard.set(currentHost, forKey: "host_\(gameWorld.rawValue)")
         }
+        canStim = bool("inventory.stimpakobjectidisvalid") == true
+        canRad = bool("inventory.radawayobjectidisvalid") == true
+        if Date().timeIntervalSince(lastSaved) > 10 {
+            lastSaved = Date()
+            let write = database.snapshotWriter(to: cacheURL)
+            disk.async { write() }
+        }
+        guard maxHealth > 0, health > 0 else { return }
+        if Double(health) / Double(maxHealth) > autoStimpakThreshold { usedThisEpisode = false }
+        else if autoStimpakEnabled, !usedThisEpisode, canStim {
+            let previous = lastMedicalUse
+            useMedicalItem(objectIDPath: "inventory.stimpakobjectid", validPath: "inventory.stimpakobjectidisvalid")
+            usedThisEpisode = lastMedicalUse > previous
+        }
+    }
+
+    private func refreshBrowser() {
+        lastBrowserRefresh = Date()
+        databaseEntries = database.flattenedValues().map { LiveDatabaseEntry(path: $0.key, value: describe($0.value)) }
+            .sorted { $0.path < $1.path }
     }
 
     private func parseInventory() -> [LiveGameItem] {
@@ -552,17 +665,17 @@ final class AttaBoyState: ObservableObject {
         let count = max(1, integer("\(path).count", fallback: integer("\(path).quantity", fallback: 1)))
         let favoriteRaw = integer("\(path).favorite", fallback: -1)
         let favorite = (0...11).contains(favoriteRaw) ? favoriteRaw : nil
-        let equipped = (number("\(path).equipstate") ?? number("\(path).equipped") ?? 0) != 0
+        let equipped = bool("\(path).equipstate") ?? bool("\(path).equipped") ?? false
         let stackNode = database.nodeID(at: "\(path).stackid")
         let stacks = (stackNode.flatMap { database.arrayChildren(at: $0) } ?? []).compactMap { uint32(database.value(atNode: $0)) }
-        let id = "\(handle ?? form ?? nodeID)-\(category.rawValue)"
+        let id = "\(nodeID)-\(handle ?? form ?? nodeID)-\(category.rawValue)"
         return LiveGameItem(
             id: id, name: name, category: category, count: count,
             weight: number("\(path).weight") ?? 0,
             value: integer("\(path).value", fallback: 0),
             handleID: handle, formID: form, stackIDs: stacks,
             favoriteSlot: favorite, equipped: equipped,
-            legendary: (number("\(path).islegendary") ?? 0) != 0,
+            legendary: bool("\(path).islegendary") ?? false,
             damage: number("\(path).damagerating") ?? number("\(path).damage"),
             armor: number("\(path).armorrating"),
             radiationResistance: number("\(path).radiationresistance"),
@@ -585,13 +698,14 @@ final class AttaBoyState: ObservableObject {
     }
 
     private func categoryFromFilterFlag(_ value: Double?) -> ItemCategory? {
-        guard let value else { return nil }
+        guard let value, value.isFinite, abs(value) < 1e12 else { return nil }
         switch Int(value) {
         case 2: return .weapons
         case 4: return .apparel
         case 8: return .aid
         case 512, 640: return .misc
         case 1024: return .junk
+        case 2048: return .mods
         case 4096: return .ammo
         default: return nil
         }
@@ -605,7 +719,7 @@ final class AttaBoyState: ObservableObject {
             : objectNodes.keys.sorted().map { ($0, "quests.\($0)") }
         return entries.compactMap { key, path in
             let title = string("\(path).text") ?? string("\(path).name") ?? key
-            let enabled = bool("\(path).enabled") ?? false
+            let enabled = bool("\(path).enabled") ?? true
             let active = bool("\(path).active") ?? false
             let objectives = parseObjectives(path: "\(path).objectives")
             return LiveGameQuest(
@@ -617,7 +731,7 @@ final class AttaBoyState: ObservableObject {
                 type: uint32(database.value(at: "\(path).type")),
                 objectives: objectives
             )
-        }.filter { $0.enabled }
+        }.filter { $0.enabled || $0.objectives.contains(where: { $0.failed || $0.completed }) }
     }
 
     private func parseObjectives(path: String) -> [LiveQuestObjective] {
@@ -737,7 +851,7 @@ final class AttaBoyState: ObservableObject {
     }
     private func number(_ path: String) -> Double? {
         switch database.value(at: path) {
-        case .float32(let v): Double(v)
+        case .float32(let v) where v.isFinite && abs(v) < 1e12: Double(v)
         case .int32(let v): Double(v)
         case .uint32(let v): Double(v)
         case .int8(let v): Double(v)

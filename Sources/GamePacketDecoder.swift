@@ -52,10 +52,12 @@ struct PipboyPacketDecoder {
     static func decode(type: UInt8, payload: Data) -> PipboyUpdate {
         switch type {
         case 1:
-            let object = (try? JSONSerialization.jsonObject(with: payload)) as? [String: Any]
+            guard let object = (try? JSONSerialization.jsonObject(with: Data(payload.prefix { $0 != 0 }))) as? [String: Any] else {
+                return .unknown(type: type, payload: payload)
+            }
             return .connectionAccepted(PipboyHandshake(
-                language: object?["lang"] as? String,
-                version: object?["version"] as? String
+                language: object["lang"] as? String,
+                version: object["version"] as? String
             ))
         case 2:
             return .connectionRefused
