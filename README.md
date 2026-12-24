@@ -1,7 +1,7 @@
 # Fallout Companion
 
 <p align="center">
-  <img src="Assets/FalloutCompanion.png" alt="Amber radio tower inside a gear" width="150">
+  <img src="Assets/Branding/FalloutCompanion.png" alt="Amber radio tower inside a gear" width="150">
 </p>
 
 Fallout Companion is a second screen for **Fallout: London** and **Fallout 4** on PC. It runs on iPhone, iPad, Android phones and tablets, Android TV, Fire TV, Windows and Linux.
@@ -57,7 +57,7 @@ Use [Releases](../../releases) for published versions or [Actions](../../actions
 
 If an AppImage host lacks FUSE, run the executable with `--appimage-extract-and-run`. The desktop client ships its own Java runtime. Android debug certificates can differ between CI runners. Back up important diagnostics before replacing an installation.
 
-The Android and desktop clients compile the same [Kotlin screens and transport](Shared/kotlin). The Apple client uses [SwiftUI](Sources). Both read the same two offline samples, with a common palette, six-tab order and collapsible panels. See [platform checks](Documentation/PLATFORM_UI_PARITY.md) and the [release process](Documentation/RELEASING.md).
+The Android and desktop clients compile the same [Kotlin screens and transport](Shared/kotlin). The Apple client uses [SwiftUI](Apps/Apple/Sources). Both read the same two offline samples, with a common palette, six-tab order and collapsible panels. See [platform checks](Documentation/PLATFORM_UI_PARITY.md) and the [release process](Documentation/RELEASING.md).
 
 ## Protocol
 
@@ -73,7 +73,7 @@ Frames use a 5-byte header (little-endian `UInt32` length followed by `UInt8` ty
 - [Multi-game support and Commonwealth map provenance](Documentation/MULTI_GAME_SUPPORT.md)
 - [London map asset, attribution and coordinate calibration](Documentation/LONDON_MAP.md)
 - [Shared cross-platform contract](Shared/README.md)
-- [UI scaffolding checklist](Documentation/SCAFFOLDING_CHECKLIST.md)
+- [Platform checks](Documentation/PLATFORM_UI_PARITY.md)
 - [Asset provenance](Documentation/ASSETS.md)
 - [Release process](Documentation/RELEASING.md)
 
@@ -93,14 +93,25 @@ Community reverse-engineering references used for research and cross-checking (n
 
 These references describe the Fallout 4 protocol. Upstream projects retain their own licenses. GPL-licensed code must not be copied here without a deliberate license-compatibility review.
 
+## Project layout
+
+| Folder | Contents |
+|---|---|
+| [Apps/Apple](Apps/Apple) | SwiftUI client, tests and XcodeGen project for iPhone and iPad |
+| [Apps/Android](Apps/Android) | Mobile and TV variants, manifests, permission handling and Android services |
+| [Apps/Desktop](Apps/Desktop) | Windows and Linux launcher, platform services and Linux packaging |
+| [Shared](Shared) | Common Kotlin UI, transport, tests and synthetic protocol fixtures |
+| [Assets](Assets) | One source for branding, feedback audio, maps and offline saves |
+| [scripts](scripts) | Resource staging, generators, validation and launch checks |
+| [Documentation](Documentation) | Map calibration and credits, protocol, device verification and release notes |
+
 ## Building from source
 
-The active development branch is `dev`; pushes to `dev` and `main` run the platform build workflows. The coordinated release process is documented in [Documentation/RELEASING.md](Documentation/RELEASING.md).
+From the repository root, run `python3 scripts/validate_assets.py` and `python3 scripts/generate_and_verify_fixtures.py`. The platform builds share the version in `VERSION`.
 
-- **iOS:** macOS with Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen). Run `xcodegen generate`, open `AttaBoy.xcodeproj`, and build/test the `AttaBoy` scheme.
-- **Android:** open `Android/` in Android Studio, or run the Gradle mobile/TV unit tests and assemble tasks from that directory.
-- **Desktop (Windows/Linux):** open `Desktop/` in IntelliJ IDEA, or run `gradle test` inside it.
-- **Protocol fixtures:** `python3 Shared/tools/generate_and_verify_fixtures.py` verifies shared test packets against the independent reference decoder.
+- **Apple** — On macOS with Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen), run `python3 scripts/prepare_apple.py`, then `cd Apps/Apple && xcodegen generate`. Open `FalloutCompanion.xcodeproj` and select the FalloutCompanion scheme. Regenerate after editing the assets.
+- **Android** — Open `Apps/Android` in Android Studio or run `gradle :app:testMobileDebugUnitTest :app:testTvDebugUnitTest :app:assembleMobileDebug :app:assembleTvDebug` in that directory with JDK 17 and Gradle 9.6.0.
+- **Windows and Linux** — Run `gradle test run` in `Apps/Desktop` with JDK 21 and Gradle 9.6.0. The [Windows workflow](.github/workflows/build-windows.yml) generates the ICO before packaging. See the [Linux workflow](.github/workflows/build-linux.yml) for AppImage, DEB, RPM and Flatpak builds.
 
 ## Contributing
 
@@ -116,6 +127,6 @@ The Fallout: London global-map texture is © its creator, **Carda**, and is dist
 
 ### Project icon and game trademarks
 
-The current radio-tower icon and TV banner were created for Fallout Companion. See [asset provenance](Documentation/ASSETS.md). Forks may change the branding. The earlier icon and the source packs remain available as historical references.
+The current radio-tower icon and TV banner were created for Fallout Companion. See [asset provenance](Documentation/ASSETS.md). Forks may change the branding. The original packs are linked from the asset guide at their last complete revision.
 
 Fallout and related marks belong to their respective owners. Do not publish private correspondence or proprietary game data with bug reports.

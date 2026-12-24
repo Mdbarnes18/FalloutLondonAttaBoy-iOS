@@ -1,0 +1,58 @@
+name: FalloutCompanion
+options:
+  bundleIdPrefix: com.coagulantchip
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    GENERATE_INFOPLIST_FILE: YES
+    INFOPLIST_KEY_CFBundleDisplayName: "Fallout Companion"
+    INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    INFOPLIST_KEY_UIUserInterfaceStyle: Dark
+    INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Find and connect to Fallout: London or Fallout 4 on your local network for live game data."
+    SUPPORTS_MACCATALYST: NO
+targets:
+  FalloutCompanion:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Generated/Assets.xcassets
+      - path: Generated/Demo
+        buildPhase: resources
+      - path: Generated/Maps
+        type: folder
+        buildPhase: resources
+      - path: Generated/Audio
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.coagulantchip.attaboy
+        PRODUCT_NAME: FalloutCompanion
+        PRODUCT_MODULE_NAME: FalloutCompanion
+        MARKETING_VERSION: "1.10"
+        CURRENT_PROJECT_VERSION: "10010"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGNING_ALLOWED: NO
+    scheme:
+      testTargets:
+        - FalloutCompanionTests
+  FalloutCompanionTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: FalloutCompanion
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.coagulantchip.attaboy.tests
+        PRODUCT_NAME: FalloutCompanionTests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/FalloutCompanion.app/FalloutCompanion"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        CODE_SIGNING_ALLOWED: NO

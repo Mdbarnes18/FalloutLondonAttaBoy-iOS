@@ -17,3 +17,11 @@ xcuserdata/
 *.flatpak
 *.dSYM
 Payload/
+
+# Derived platform resources and local previews
+Apps/Apple/Generated/
+*.xcodeproj/
+**/__pycache__/
+*.pyc
+/screens/
+/release/

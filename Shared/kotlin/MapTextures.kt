@@ -3,7 +3,7 @@ package com.falloutlondon.companion
 data class MapProfile(val id: String, val label: String, val file: String,
     val left: Double, val top: Double, val right: Double, val bottom: Double)
 
-/** Same anchors as Sources/MapTextureProfile.swift. */
+/** Same anchors as Apps/Apple/Sources/MapTextureProfile.swift. */
 fun mapProfiles(game: String): List<MapProfile> = if (game != "COMMONWEALTH") listOf(
     MapProfile("greyscale-4k", "GREYSCALE 4K", "London/mapgreyscale-4k.png", 138.0, 138.0, 3958.0, 3958.0)
 ) else listOf(

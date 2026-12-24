@@ -52,5 +52,5 @@ The IPA is unsigned and needs a compatible signing/sideloading workflow. Android
 
 - CI success proves only that configured tests, builds, and packaging checks passed; it does not prove live-game compatibility or visual parity.
 - Do not change the parity marker to `READY` until every item in the platform audit has been implemented and verified, including Android TV/Fire TV and Linux runtime smoke tests.
-- Keep the known-limitations text aligned with [README → Status](../README.md#status-what-works-and-what-is-unverified).
+- Keep the known-limitations text aligned with [platform checklist](PLATFORM_UI_PARITY.md).
 - Never overwrite an existing tag or publish from a commit whose required platform builds or parity audit are incomplete.

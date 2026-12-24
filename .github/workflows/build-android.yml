@@ -16,10 +16,13 @@ jobs:
     runs-on: ubuntu-24.04
     defaults:
       run:
-        working-directory: Android
+        working-directory: Apps/Android
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate shared asset tree
+        working-directory: .
+        run: python3 scripts/validate_assets.py
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -46,22 +49,22 @@ jobs:
         run: |
           for apk in dist/*.apk; do
             unzip -Z1 "$apk" > "$RUNNER_TEMP/apk.txt"
-            for image in ../Assets/Maps/*/*.{png,jpg}; do
+            for image in ../../Assets/Maps/*/*.{png,jpg}; do
               [ -f "$image" ] || continue
-              grep -Fx "assets/${image#../Assets/Maps/}" "$RUNNER_TEMP/apk.txt"
+              grep -Fx "assets/${image#../../Assets/Maps/}" "$RUNNER_TEMP/apk.txt"
             done
           done
       - name: Upload mobile APK
         uses: actions/upload-artifact@v4
         with:
           name: Fallout-Companion-android-mobile-apk
-          path: Android/dist/Fallout-Companion-Android-Mobile.apk
+          path: Apps/Android/dist/Fallout-Companion-Android-Mobile.apk
           if-no-files-found: error
       - name: Upload TV APK
         uses: actions/upload-artifact@v4
         with:
           name: Fallout-Companion-android-tv-fire-tv-apk
-          path: Android/dist/Fallout-Companion-Android-TV-Fire-TV.apk
+          path: Apps/Android/dist/Fallout-Companion-Android-TV-Fire-TV.apk
           if-no-files-found: error
       - name: Enable KVM for the test emulator
         run: |

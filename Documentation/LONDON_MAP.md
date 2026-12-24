@@ -23,13 +23,13 @@ The supplied V1.1 archive was inspected before the PNG was committed. The image 
 
 ## Coordinate conversion
 
-ATTA-Boy ports PyPipboyApp's affine axis-aligned world-to-map conversion. The world anchors used by the PyPipboyApp global-map profile are:
+Fallout Companion ports PyPipboyApp's affine axis-aligned world-to-map conversion. The world anchors used by the PyPipboyApp global-map profile are:
 
 - NW world: (-135168, 102400)
 - NE world: (114688, 102400)
 - SW world: (-135168, -147456)
 
-`Sources/MapCoordinateTransform.swift` converts those world coordinates to normalized image coordinates. Regression tests cover the three anchor points, the center and the supplied texture dimensions.
+`Apps/Apple/Sources/MapCoordinateTransform.swift` converts those world coordinates to normalized image coordinates. Regression tests cover the three anchor points, the center and the supplied texture dimensions.
 
 ## Current integration status
 

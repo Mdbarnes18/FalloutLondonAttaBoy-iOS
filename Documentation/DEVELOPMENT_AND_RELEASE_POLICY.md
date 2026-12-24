@@ -60,6 +60,6 @@ Use Fallout Companion and the shared radio tower mark on every launcher, export 
 - `dev` is the active development and coordinated-release branch. All four platform workflows validate both `dev` and `main`; coordinated releases are assembled after all four builds pass for the same commit.
 - Keep `main` stable; promote tested, release-ready `dev` work to `main` only through an intentional integration/release step.
 - Integrate substantial work through a focused pull request targeting `dev`.
-- Preserve source asset packs and their manifest/provenance.
+- Keep asset provenance and links to archived sources in [the asset guide](ASSETS.md).
 - Keep broad cross-platform changes reviewable and avoid direct-to-main changes.
 - Do not merge a draft PR or declare a complete build until the acceptance gates above are satisfied.

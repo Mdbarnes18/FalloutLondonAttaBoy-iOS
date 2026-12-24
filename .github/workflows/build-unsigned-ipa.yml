@@ -21,6 +21,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Validate shared asset tree
+        working-directory: .
+        run: python3 scripts/validate_assets.py
       - name: Read shared application version
         id: app-version
         run: |
@@ -40,18 +43,19 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project
-        run: xcodegen generate
+        run: |
+          python3 scripts/prepare_apple.py
+          cd Apps/Apple
+          xcodegen generate
       - name: Verify shared protocol fixtures
         run: |
-          python3 Shared/tools/generate_and_verify_fixtures.py
-          python3 Shared/tools/navigation.py --check
-      - name: Validate iOS asset references
-        run: python3 scripts/validate_ios_asset_references.py
+          python3 scripts/generate_and_verify_fixtures.py
+          python3 scripts/navigation.py --check
       - name: Run iOS unit tests (simulator)
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if 'iPhone' in x['name']))")
           xcrun simctl boot "$UDID" 2>/dev/null || true
-          xcodebuild test -parallel-testing-enabled NO -project AttaBoy.xcodeproj -scheme AttaBoy -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/AttaBoyTestDerivedData" MARKETING_VERSION="${{ steps.app-version.outputs.version }}" \
+          xcodebuild test -parallel-testing-enabled NO -project Apps/Apple/FalloutCompanion.xcodeproj -scheme FalloutCompanion -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/FalloutCompanionTestDerivedData" MARKETING_VERSION="${{ steps.app-version.outputs.version }}" \
             CURRENT_PROJECT_VERSION="${{ steps.app-version.outputs.build_number }}" \
             CODE_SIGNING_ALLOWED=NO
           echo "IOS_SIMULATOR=$UDID" >> "$GITHUB_ENV"
@@ -59,7 +63,7 @@ jobs:
         timeout-minutes: 7
         run: |
           xcrun simctl bootstatus "$IOS_SIMULATOR" -b
-          APP="$RUNNER_TEMP/AttaBoyTestDerivedData/Build/Products/Debug-iphonesimulator/FalloutCompanion.app"
+          APP="$RUNNER_TEMP/FalloutCompanionTestDerivedData/Build/Products/Debug-iphonesimulator/FalloutCompanion.app"
           xcrun simctl install "$IOS_SIMULATOR" "$APP"
           STARTED=$(xcrun simctl launch --terminate-running-process "$IOS_SIMULATOR" com.coagulantchip.attaboy -gameWorld FALLOUT_LONDON -demoMode_FALLOUT_LONDON YES)
           echo "$STARTED"
@@ -74,11 +78,11 @@ jobs:
       - name: Build unsigned iOS app
         run: |
           xcodebuild \
-            -project AttaBoy.xcodeproj \
-            -scheme AttaBoy \
+            -project Apps/Apple/FalloutCompanion.xcodeproj \
+            -scheme FalloutCompanion \
             -sdk iphoneos \
             -configuration Release \
-            -derivedDataPath "$RUNNER_TEMP/AttaBoyDerivedData" \
+            -derivedDataPath "$RUNNER_TEMP/FalloutCompanionDerivedData" \
             MARKETING_VERSION="${{ steps.app-version.outputs.version }}" \
             CURRENT_PROJECT_VERSION="${{ steps.app-version.outputs.build_number }}" \
             CODE_SIGNING_ALLOWED=NO \
@@ -88,7 +92,7 @@ jobs:
       - name: Verify offline map textures are present in the app bundle
         run: |
           set -euo pipefail
-          APP_PATH="$RUNNER_TEMP/AttaBoyDerivedData/Build/Products/Release-iphoneos/FalloutCompanion.app"
+          APP_PATH="$RUNNER_TEMP/FalloutCompanionDerivedData/Build/Products/Release-iphoneos/FalloutCompanion.app"
           expected=(
             "Maps/London/mapgreyscale-4k.png"
             "Maps/Commonwealth/mapgreyscale.png"
@@ -109,10 +113,11 @@ jobs:
           done
       - name: Package unsigned IPA
         run: |
-          APP_PATH="$RUNNER_TEMP/AttaBoyDerivedData/Build/Products/Release-iphoneos/FalloutCompanion.app"
+          APP_PATH="$RUNNER_TEMP/FalloutCompanionDerivedData/Build/Products/Release-iphoneos/FalloutCompanion.app"
           test -d "$APP_PATH"
           EXECUTABLE=$(plutil -extract CFBundleExecutable raw "$APP_PATH/Info.plist")
           test -x "$APP_PATH/$EXECUTABLE"
+          for cue in button_confirm menu_navigate; do test -s "$APP_PATH/$cue.wav"; done
           for sample in LONDON COMMONWEALTH; do test -s "$APP_PATH/$sample.txt"; done
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/FalloutCompanion.app"

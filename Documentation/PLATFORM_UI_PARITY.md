@@ -4,7 +4,7 @@
 
 The rebuild is available for testing through Actions. The marker above keeps public releases separate from development downloads until device and game checks are recorded.
 
-Android, Android TV, Fire TV, Windows and Linux compile the same Compose screens and session state in [Shared/kotlin](../Shared/kotlin). The [SwiftUI client](../Sources) follows the same layout and uses the same two [sample saves](../Shared/demo). Phone layouts stack the panels. Larger displays place them side by side. TV adds margins, larger type and focus outlines.
+Android, Android TV, Fire TV, Windows and Linux compile the same Compose screens and session state in [Shared/kotlin](../Shared/kotlin). The [SwiftUI client](../Apps/Apple/Sources) follows the same layout and uses the same two [sample saves](../Assets/Demo). Phone layouts stack the panels. Larger displays place them side by side. TV adds margins, larger type and focus outlines.
 
 ## Common controls
 

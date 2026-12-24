@@ -13,7 +13,7 @@ for flavor in mobile tv; do
   fi
   adb shell settings put system accelerometer_rotation 0
   adb shell settings put system user_rotation "$rotation"
-  adb install -r "Android/app/build/outputs/apk/$flavor/debug/app-$flavor-debug.apk"
+  adb install -r "Apps/Android/app/build/outputs/apk/$flavor/debug/app-$flavor-debug.apk"
   adb shell am start -W -n "$id/com.falloutlondon.companion.MainActivity" --ez offlineDemo true
   sleep 6
   adb shell uiautomator dump /sdcard/window.xml

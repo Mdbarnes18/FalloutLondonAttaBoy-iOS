@@ -16,15 +16,13 @@ jobs:
     runs-on: windows-2025
     defaults:
       run:
-        working-directory: Desktop
+        working-directory: Apps/Desktop
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Install Fallout Companion icon
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force "src/main/resources" | Out-Null
-          Copy-Item ..\Assets\FalloutCompanion.png src/main/resources/app.png
+      - name: Validate shared asset tree
+        working-directory: .
+        run: python scripts/validate_assets.py
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -36,7 +34,9 @@ jobs:
           gradle-version: "9.6.0"
       - name: Create Windows icon
         shell: pwsh
-        run: magick src/main/resources/app.png -define icon:auto-resize=256,128,64,48,32,16 src/main/resources/app.ico
+        run: |
+          New-Item -ItemType Directory -Force "build/branding" | Out-Null
+          magick ../../Assets/Branding/FalloutCompanion.png -define icon:auto-resize=256,128,64,48,32,16 build/branding/app.ico
       - name: Build installer and distributable
         run: gradle test packageReleaseMsi createReleaseDistributable --no-daemon
       - name: Build portable self-extracting EXE

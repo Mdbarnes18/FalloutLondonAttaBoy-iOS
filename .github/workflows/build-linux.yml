@@ -16,14 +16,13 @@ jobs:
     runs-on: ubuntu-24.04
     defaults:
       run:
-        working-directory: Desktop
+        working-directory: Apps/Desktop
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Install Fallout Companion icon
-        run: |
-          mkdir -p src/main/resources
-          cp ../Assets/FalloutCompanion.png src/main/resources/app.png
+      - name: Validate shared asset tree
+        working-directory: .
+        run: python3 scripts/validate_assets.py
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -54,27 +53,27 @@ jobs:
           cp -a "$APP"/. "$GITHUB_WORKSPACE/AppDir/"
           printf '%s\n' '#!/bin/sh' 'exec "$(dirname "$0")/bin/Fallout Companion" "$@"' > "$GITHUB_WORKSPACE/AppDir/AppRun"
           chmod +x "$GITHUB_WORKSPACE/AppDir/AppRun"
-          cp src/main/resources/app.png "$GITHUB_WORKSPACE/AppDir/org.falloutlondon.Companion.png"
-          cp src/main/resources/org.falloutlondon.Companion.desktop "$GITHUB_WORKSPACE/AppDir/org.falloutlondon.Companion.desktop"
+          cp ../../Assets/Branding/FalloutCompanion.png "$GITHUB_WORKSPACE/AppDir/org.falloutlondon.Companion.png"
+          cp flatpak/org.falloutlondon.Companion.desktop "$GITHUB_WORKSPACE/AppDir/org.falloutlondon.Companion.desktop"
           sed -i 's#Exec=.*#Exec=AppRun#; s#Icon=.*#Icon=org.falloutlondon.Companion#' "$GITHUB_WORKSPACE/AppDir/org.falloutlondon.Companion.desktop"
-          cp src/main/resources/app.png "$GITHUB_WORKSPACE/AppDir/.DirIcon"
+          cp ../../Assets/Branding/FalloutCompanion.png "$GITHUB_WORKSPACE/AppDir/.DirIcon"
       - name: Build AppImage
         run: |
           curl -L --fail --retry 3 -o appimagetool.AppImage https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
           chmod +x appimagetool.AppImage
-          VERSION="$(cat ../VERSION)"
+          VERSION="$(cat ../../VERSION)"
           ARCH=x86_64 APPIMAGETOOL_APP_NAME="Fallout Companion" VERSION="$VERSION" APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool.AppImage --no-appstream "$GITHUB_WORKSPACE/AppDir" "$GITHUB_WORKSPACE/Fallout Companion-$VERSION-x86_64.AppImage"
       - name: Launch AppImage and exercise all destinations
         timeout-minutes: 3
         run: |
           app=$(find "$GITHUB_WORKSPACE" -maxdepth 1 -name 'Fallout Companion-*.AppImage' -print -quit)
           chmod +x "$app"
-          xvfb-run -a -s "-screen 0 1440x1050x24" bash ../scripts/smoke_linux.sh "$app"
+          xvfb-run -a -s "-screen 0 1440x1050x24" bash ../../scripts/smoke_linux.sh "$app"
       - name: Discover a simulated game, reconnect and send a radio request
         timeout-minutes: 3
         run: |
           app=$(find "$GITHUB_WORKSPACE" -maxdepth 1 -name "Fallout Companion-*.AppImage" -print -quit)
-          xvfb-run -a -s "-screen 0 1440x1050x24" python3 ../scripts/smoke_link.py "$app"
+          xvfb-run -a -s "-screen 0 1440x1050x24" python3 ../../scripts/smoke_link.py "$app"
       - name: Save demo screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -83,7 +82,9 @@ jobs:
           path: screens/*.png
           if-no-files-found: warn
       - name: Prepare Flatpak icon
-        run: convert src/main/resources/app.png -resize '512x512>' src/main/resources/app-flatpak.png
+        run: |
+          mkdir -p build/branding
+          convert ../../Assets/Branding/FalloutCompanion.png -resize '512x512>' build/branding/app-flatpak.png
       - name: Build Flatpak
         run: |
           flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo

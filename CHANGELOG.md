@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Group all clients under Apps and keep one copy of every required asset. Build platform-specific icons and resources from the shared files, with CI checks for missing or duplicate resources.
+- Move historical asset packs out of the active tree and link to their original Git revision. Require an explicit manual run for the history reset workflow.
 - Rename the product and platform packages to Fallout Companion. Add the new radio tower icon, TV banner and boot credit for Bethesda and Team FOLON.
 - Rebuild the Android and desktop apps around shared screens, game state and transport. Update the SwiftUI app to use the same six visible tabs and offline samples.
 - Start discovery automatically in live mode, retry after a lost connection, remember a working PC per world and expose local network permission errors.
