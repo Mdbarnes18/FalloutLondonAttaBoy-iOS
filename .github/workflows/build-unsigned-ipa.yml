@@ -17,7 +17,8 @@ concurrency:
 jobs:
   build:
     name: Build for SideStore
-    runs-on: macos-26
+    # A retry uses the alternate Mac pool if the first one runs out of capacity.
+    runs-on: ${{ github.run_attempt == 1 && 'macos-26-intel' || 'macos-26' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
