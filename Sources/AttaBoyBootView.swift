@@ -6,12 +6,12 @@ struct AttaBoyBootView: View {
     @State private var scanlineOffset: CGFloat = -24
 
     private let messages = [
-        "ATTA-BOY PERSONAL INFORMATION PROCESSOR",
+        "INITIALIZING RECEIVER",
         "DISPLAY INITIALIZING...",
         "MEMORY CHECK ................. OK",
         "SYSTEM LINK .................. STANDBY",
-        "FALLOUT: LONDON DATABASE ..... READY",
-        "SYSTEM READY\n\nWITH THANKS TO TEAM FOLON"
+        "LOADING WORLD MAPS",
+        "SYSTEM READY\n\nWITH THANKS TO BETHESDA AND TEAM FOLON"
     ]
 
     var body: some View {
@@ -28,14 +28,14 @@ struct AttaBoyBootView: View {
 
             VStack(spacing: 22) {
                 Spacer()
-                Image(systemName: "waveform.path.ecg.rectangle")
+                Image("CompanionMark").resizable().scaledToFit().frame(width: 84, height: 84)
                     .font(.system(size: 42, weight: .light))
                     .foregroundStyle(PipTheme.amber)
                     .shadow(color: PipTheme.amber.opacity(0.45), radius: 12)
 
-                Text("ATTA-BOY")
-                    .font(.system(size: 30, weight: .black, design: .monospaced))
-                    .tracking(4)
+                Text("FALLOUT COMPANION")
+                    .font(.system(size: 25, weight: .black, design: .monospaced))
+                    .tracking(1).lineLimit(1).minimumScaleFactor(0.6)
                     .foregroundStyle(PipTheme.amber)
 
                 Rectangle()
@@ -63,7 +63,7 @@ struct AttaBoyBootView: View {
 
                 Spacer()
 
-                Text("UNOFFICIAL FALLOUT: LONDON COMPANION")
+                Text("UNOFFICIAL FAN PROJECT")
                     .font(.system(size: 7, weight: .medium, design: .monospaced))
                     .tracking(1)
                     .foregroundStyle(PipTheme.muted)
@@ -86,7 +86,7 @@ struct AttaBoyBootView: View {
         .task {
             for index in messages.indices {
                 withAnimation(.easeInOut(duration: 0.2)) { phase = index }
-                try? await Task.sleep(for: .milliseconds(index == messages.count - 1 ? 1200 : 520))
+                try? await Task.sleep(for: .milliseconds(index == messages.count - 1 ? 1150 : 170))
             }
             onComplete()
         }

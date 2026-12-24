@@ -313,7 +313,7 @@ final class PipboyDatabase {
 
     func diagnosticExportText(gameWorld: String, dataSource: String, serverVersion: String, serverLanguage: String) -> String {
         var lines = [
-            "ATTA-BOY DIAGNOSTIC DATA EXPORT",
+            "FALLOUT COMPANION DIAGNOSTIC DATA EXPORT",
             "Generated: \(ISO8601DateFormatter().string(from: Date()))",
             "Game world: \(gameWorld)",
             "Data source: \(dataSource)",

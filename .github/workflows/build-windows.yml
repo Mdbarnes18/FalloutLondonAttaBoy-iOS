@@ -1,4 +1,4 @@
-name: Build Fallout London Companion Windows
+name: Build Fallout Companion Windows
 
 on:
   push:
@@ -20,11 +20,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Restore approved app icon
+      - name: Install Fallout Companion icon
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force "src/main/resources" | Out-Null
-          Copy-Item ..\Assets\AppIcon-Original.png src/main/resources/app.png
+          Copy-Item ..\Assets\FalloutCompanion.png src/main/resources/app.png
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -42,14 +42,14 @@ jobs:
       - name: Build portable self-extracting EXE
         shell: pwsh
         run: |
-          $app = "build\compose\binaries\main-release\app\Fallout London Companion"
+          $app = "build\compose\binaries\main-release\app\Fallout Companion"
           $archive = "$env:RUNNER_TEMP\FalloutLondonCompanion-portable.7z"
           $config = "$env:RUNNER_TEMP\portable-config.txt"
           $sfx = "C:\Program Files\7-Zip\7z.sfx"
-          $output = "$env:GITHUB_WORKSPACE\Fallout London Companion Windows Portable.exe"
+          $output = "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.exe"
           @'
           ;!@Install@!UTF-8!
-          RunProgram="Fallout London Companion\Fallout London Companion.exe"
+          RunProgram="Fallout Companion\Fallout Companion.exe"
           GUIMode="2"
           ;!@InstallEnd@!
           '@ | Set-Content -Encoding UTF8 $config
@@ -63,19 +63,19 @@ jobs:
             }
           } finally { $outputStream.Dispose() }
           if (-not (Test-Path $output)) { throw "Portable EXE was not created" }
-          $zip = "$env:GITHUB_WORKSPACE\Fallout London Companion Windows Portable.zip"
+          $zip = "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.zip"
           Compress-Archive -Path $app -DestinationPath $zip -CompressionLevel Optimal
           if (-not (Test-Path $zip)) { throw "Portable ZIP was not created" }
       - name: Collect Windows artifacts
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE\release" | Out-Null
-          Copy-Item (Get-ChildItem "build\compose\binaries\main-release\msi\*.msi" | Select-Object -First 1).FullName "$env:GITHUB_WORKSPACE\release\Fallout London Companion Windows Installer.msi"
-          Copy-Item "$env:GITHUB_WORKSPACE\Fallout London Companion Windows Portable.exe" "$env:GITHUB_WORKSPACE\release\"
-          Copy-Item "$env:GITHUB_WORKSPACE\Fallout London Companion Windows Portable.zip" "$env:GITHUB_WORKSPACE\release\"
+          Copy-Item (Get-ChildItem "build\compose\binaries\main-release\msi\*.msi" | Select-Object -First 1).FullName "$env:GITHUB_WORKSPACE\release\Fallout Companion Windows Installer.msi"
+          Copy-Item "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.exe" "$env:GITHUB_WORKSPACE\release\"
+          Copy-Item "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.zip" "$env:GITHUB_WORKSPACE\release\"
       - name: Upload Windows artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Fallout-London-Companion-windows
+          name: Fallout-Companion-windows
           path: release/*
           if-no-files-found: error

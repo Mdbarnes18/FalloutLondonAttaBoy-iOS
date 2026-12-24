@@ -23,7 +23,7 @@ struct ContentView: View {
     private var mainInterface: some View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                Text("ATTA-BOY")
+                Text("FALLOUT COMPANION")
                     .font(.system(size: 16, weight: .black, design: .monospaced))
                     .tracking(2)
                     .foregroundStyle(PipTheme.amber)

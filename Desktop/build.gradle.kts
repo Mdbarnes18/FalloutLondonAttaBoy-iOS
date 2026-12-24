@@ -34,19 +34,19 @@ compose.desktop {
         mainClass = "com.falloutlondon.companion.desktop.MainEntryKt"
         nativeDistributions {
             modules("java.prefs", "java.desktop", "java.logging", "jdk.unsupported")
-            packageName = "Fallout London Companion"
+            packageName = "Fallout Companion"
             packageVersion = nativePackageVersion
-            description = "Fallout London Companion desktop client"
-            vendor = "Fallout London Companion"
+            description = "Fallout Companion desktop client"
+            vendor = "Fallout Companion"
             targetFormats(TargetFormat.Msi, TargetFormat.Exe, TargetFormat.Deb, TargetFormat.Rpm, TargetFormat.AppImage)
             windows {
-                menuGroup = "Fallout London Companion"
+                menuGroup = "Fallout Companion"
                 shortcut = true
                 dirChooser = true
                 iconFile.set(project.file("src/main/resources/app.ico"))
             }
             linux {
-                packageName = "fallout-london-companion"
+                packageName = "fallout-companion"
                 appCategory = "Utility"
                 iconFile.set(project.file("src/main/resources/app.png"))
             }

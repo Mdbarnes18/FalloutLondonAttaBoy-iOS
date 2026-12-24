@@ -1,4 +1,4 @@
-name: Build Fallout London Companion Linux
+name: Build Fallout Companion Linux
 
 on:
   push:
@@ -20,10 +20,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Restore approved app icon
+      - name: Install Fallout Companion icon
         run: |
           mkdir -p src/main/resources
-          cp ../Assets/AppIcon-Original.png src/main/resources/app.png
+          cp ../Assets/FalloutCompanion.png src/main/resources/app.png
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -42,17 +42,17 @@ jobs:
       - name: Verify packaged desktop JVM entry point
         run: |
           set -euo pipefail
-          APP="build/compose/binaries/main-release/app/Fallout London Companion"
+          APP="build/compose/binaries/main-release/app/Fallout Companion"
           JAR_CP="$APP/lib/app/*"
           javap -classpath "$JAR_CP" com.falloutlondon.companion.desktop.MainEntryKt | tee "$RUNNER_TEMP/main-entry.txt"
           grep -Eq 'public static .*void main\(' "$RUNNER_TEMP/main-entry.txt"
           echo "Verified MainEntryKt exposes a JVM main method."
       - name: Create AppImage AppDir
         run: |
-          APP="build/compose/binaries/main-release/app/Fallout London Companion"
+          APP="build/compose/binaries/main-release/app/Fallout Companion"
           mkdir -p "$GITHUB_WORKSPACE/AppDir"
           cp -a "$APP"/. "$GITHUB_WORKSPACE/AppDir/"
-          printf '%s\n' '#!/bin/sh' 'exec "$(dirname "$0")/bin/Fallout London Companion" "$@"' > "$GITHUB_WORKSPACE/AppDir/AppRun"
+          printf '%s\n' '#!/bin/sh' 'exec "$(dirname "$0")/bin/Fallout Companion" "$@"' > "$GITHUB_WORKSPACE/AppDir/AppRun"
           chmod +x "$GITHUB_WORKSPACE/AppDir/AppRun"
           cp src/main/resources/app.png "$GITHUB_WORKSPACE/AppDir/org.falloutlondon.Companion.png"
           cp src/main/resources/org.falloutlondon.Companion.desktop "$GITHUB_WORKSPACE/AppDir/org.falloutlondon.Companion.desktop"
@@ -63,7 +63,7 @@ jobs:
           curl -L --fail --retry 3 -o appimagetool.AppImage https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
           chmod +x appimagetool.AppImage
           VERSION="$(cat ../VERSION)"
-          ARCH=x86_64 APPIMAGETOOL_APP_NAME="Fallout London Companion" VERSION="$VERSION" APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool.AppImage --no-appstream "$GITHUB_WORKSPACE/AppDir" "$GITHUB_WORKSPACE/Fallout London Companion-$VERSION-x86_64.AppImage"
+          ARCH=x86_64 APPIMAGETOOL_APP_NAME="Fallout Companion" VERSION="$VERSION" APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool.AppImage --no-appstream "$GITHUB_WORKSPACE/AppDir" "$GITHUB_WORKSPACE/Fallout Companion-$VERSION-x86_64.AppImage"
       - name: Prepare Flatpak icon
         run: convert src/main/resources/app.png -resize '512x512>' src/main/resources/app-flatpak.png
       - name: Build Flatpak
@@ -71,18 +71,18 @@ jobs:
           flatpak remote-add --if-not-exists --user flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user -y flathub org.freedesktop.Sdk//25.08 org.freedesktop.Platform//25.08
           flatpak-builder --user --force-clean --repo "$GITHUB_WORKSPACE/flatpak-repo" "$GITHUB_WORKSPACE/flatpak-build" flatpak/org.falloutlondon.Companion.yml
-          flatpak build-bundle "$GITHUB_WORKSPACE/flatpak-repo" "$GITHUB_WORKSPACE/Fallout London Companion.flatpak" org.falloutlondon.Companion --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak build-bundle "$GITHUB_WORKSPACE/flatpak-repo" "$GITHUB_WORKSPACE/Fallout Companion.flatpak" org.falloutlondon.Companion --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo
       - name: Collect Linux artifacts
         run: |
           mkdir -p "$GITHUB_WORKSPACE/release"
-          cp build/compose/binaries/main-release/deb/*.deb "$GITHUB_WORKSPACE/release/Fallout London Companion.deb"
-          cp build/compose/binaries/main-release/rpm/*.rpm "$GITHUB_WORKSPACE/release/Fallout London Companion.rpm"
-          cp "$GITHUB_WORKSPACE/Fallout London Companion-"*.AppImage "$GITHUB_WORKSPACE/release/Fallout London Companion.AppImage"
-          cp "$GITHUB_WORKSPACE/Fallout London Companion.flatpak" "$GITHUB_WORKSPACE/release/"
+          cp build/compose/binaries/main-release/deb/*.deb "$GITHUB_WORKSPACE/release/Fallout Companion.deb"
+          cp build/compose/binaries/main-release/rpm/*.rpm "$GITHUB_WORKSPACE/release/Fallout Companion.rpm"
+          cp "$GITHUB_WORKSPACE/Fallout Companion-"*.AppImage "$GITHUB_WORKSPACE/release/Fallout Companion.AppImage"
+          cp "$GITHUB_WORKSPACE/Fallout Companion.flatpak" "$GITHUB_WORKSPACE/release/"
           desktop-file-validate "$GITHUB_WORKSPACE/AppDir/org.falloutlondon.Companion.desktop"
       - name: Upload Linux artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Fallout-London-Companion-linux
+          name: Fallout-Companion-linux
           path: release/*
           if-no-files-found: error

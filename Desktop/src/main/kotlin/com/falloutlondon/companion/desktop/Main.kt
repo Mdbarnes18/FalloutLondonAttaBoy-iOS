@@ -99,15 +99,15 @@ fun FalloutLondonApp() {
         }
 
         delay(450)
-        boot = "ATTA-BOY\nPOSITIONING..."
+        boot = "FALLOUT COMPANION\nPOSITIONING..."
         delay(700)
         boot = "DISPLAY INITIALIZING..."
         delay(650)
-        boot = "ATTA-BOY SYSTEM\nINITIALIZING"
+        boot = "FALLOUT COMPANION SYSTEM\nINITIALIZING"
         delay(900)
         boot = "SYSTEM CHECK ........ OK\nMEMORY ............. OK\nLINK ............... OK"
         delay(750)
-        boot = "SYSTEM READY\n\nWITH THANKS TO TEAM FOLON"
+        boot = "SYSTEM READY\n\nWITH THANKS TO BETHESDA AND TEAM FOLON"
         delay(1400)
         boot = "READY"
 
@@ -130,7 +130,7 @@ fun FalloutLondonApp() {
         AttaBoyShell {
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text((if (selectedGame == "COMMONWEALTH") "COMMONWEALTH" else "FOLON") + " // ATTA-BOY", color = Phosphor, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                    Text((if (selectedGame == "COMMONWEALTH") "COMMONWEALTH" else "FOLON") + " // FALLOUT COMPANION", color = Phosphor, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
                     Spacer(Modifier.weight(1f))
                     DesktopAssetImage(if (selectedGame == "COMMONWEALTH") "world_commonwealth" else "world_london", Modifier.size(18.dp))
                     Text(if (showingSettings) "MAIN" else "SETTINGS", color = Phosphor, fontFamily = FontFamily.Monospace, fontSize = 8.sp,
@@ -661,8 +661,8 @@ fun DataScreen(db: PipboyDatabase, connection: PipboyConnection, scope: kotlinx.
             Text("SAVE LOG", color = Phosphor, fontFamily = FontFamily.Monospace, fontSize = 8.sp,
                 modifier = Modifier.clickable {
                     val chooser = JFileChooser()
-                    chooser.dialogTitle = "Save Atta-Boy Update Log"
-                    chooser.selectedFile = java.io.File("Atta-Boy-$selectedGame-Update-Log.txt")
+                    chooser.dialogTitle = "Save Fallout Companion Update Log"
+                    chooser.selectedFile = java.io.File("Fallout-Companion-$selectedGame-Update-Log.txt")
                     chooser.fileFilter = FileNameExtensionFilter("Text files", "txt")
                     if (chooser.showSaveDialog(null) == JFileChooser.APPROVE_OPTION) chooser.selectedFile.writeText(loggerExport)
                 }.padding(5.dp))
@@ -684,7 +684,7 @@ fun DataScreen(db: PipboyDatabase, connection: PipboyConnection, scope: kotlinx.
             Text(if(demoMode)"DATA BROWSER / DEMO" else "DATA BROWSER",color=Phosphor,fontFamily=FontFamily.Monospace,fontSize=17.sp);Spacer(Modifier.weight(1f))
             Text(if(copied)"COPIED" else "COPY ALL",color=Phosphor,fontFamily=FontFamily.Monospace,fontSize=8.sp,modifier=Modifier.clickable{Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(export),null);copied=true}.padding(5.dp))
             Text("SAVE TXT",color=Phosphor,fontFamily=FontFamily.Monospace,fontSize=8.sp,modifier=Modifier.clickable{
-                val chooser=JFileChooser();chooser.dialogTitle="Save Atta-Boy Diagnostics";chooser.selectedFile=java.io.File("Atta-Boy-$selectedGame-Diagnostics.txt");chooser.fileFilter=FileNameExtensionFilter("Text files","txt")
+                val chooser=JFileChooser();chooser.dialogTitle="Save Fallout Companion Diagnostics";chooser.selectedFile=java.io.File("Fallout-Companion-$selectedGame-Diagnostics.txt");chooser.fileFilter=FileNameExtensionFilter("Text files","txt")
                 if(chooser.showSaveDialog(null)==JFileChooser.APPROVE_OPTION)chooser.selectedFile.writeText(export)
             }.padding(5.dp))
         }

@@ -1,4 +1,4 @@
-name: Build Fallout London Companion IPA
+name: Build Fallout Companion IPA
 
 on:
   push:
@@ -68,7 +68,7 @@ jobs:
       - name: Verify offline map textures are present in the app bundle
         run: |
           set -euo pipefail
-          APP_PATH="$RUNNER_TEMP/AttaBoyDerivedData/Build/Products/Release-iphoneos/AttaBoy.app"
+          APP_PATH="$RUNNER_TEMP/AttaBoyDerivedData/Build/Products/Release-iphoneos/FalloutCompanion.app"
           expected=(
             "Maps/London/mapgreyscale-4k.png"
             "Maps/Commonwealth/mapgreyscale.png"
@@ -89,18 +89,18 @@ jobs:
           done
       - name: Package unsigned IPA
         run: |
-          APP_PATH="$RUNNER_TEMP/AttaBoyDerivedData/Build/Products/Release-iphoneos/AttaBoy.app"
+          APP_PATH="$RUNNER_TEMP/AttaBoyDerivedData/Build/Products/Release-iphoneos/FalloutCompanion.app"
           test -d "$APP_PATH"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
-          ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/AttaBoy.app"
+          ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/FalloutCompanion.app"
           cd "$RUNNER_TEMP/ipa"
-          ditto -c -k --sequesterRsrc --keepParent Payload "$GITHUB_WORKSPACE/AttaBoy-unsigned.ipa"
-          test -s "$GITHUB_WORKSPACE/AttaBoy-unsigned.ipa"
-          unzip -l "$GITHUB_WORKSPACE/AttaBoy-unsigned.ipa" | grep -q 'Payload/AttaBoy.app/Info.plist'
+          ditto -c -k --sequesterRsrc --keepParent Payload "$GITHUB_WORKSPACE/Fallout-Companion-unsigned.ipa"
+          test -s "$GITHUB_WORKSPACE/Fallout-Companion-unsigned.ipa"
+          unzip -l "$GITHUB_WORKSPACE/Fallout-Companion-unsigned.ipa" | grep -q 'Payload/FalloutCompanion.app/Info.plist'
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
-          name: Fallout-London-Companion-ipa
-          path: AttaBoy-unsigned.ipa
+          name: Fallout-Companion-ipa
+          path: Fallout-Companion-unsigned.ipa
           if-no-files-found: error
           retention-days: 30

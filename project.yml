@@ -10,10 +10,10 @@ settings:
     TARGETED_DEVICE_FAMILY: "1,2"
     IPHONEOS_DEPLOYMENT_TARGET: "17.0"
     GENERATE_INFOPLIST_FILE: YES
-    INFOPLIST_KEY_CFBundleDisplayName: "Atta-Boy"
+    INFOPLIST_KEY_CFBundleDisplayName: "Fallout Companion"
     INFOPLIST_KEY_UILaunchScreen_Generation: YES
     INFOPLIST_KEY_UIUserInterfaceStyle: Dark
-    INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Find and connect to Fallout: London or Fallout 4 on your local network for live Pip-Boy data."
+    INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Find and connect to Fallout: London or Fallout 4 on your local network for live game data."
     SUPPORTS_MACCATALYST: NO
 targets:
   AttaBoy:
@@ -47,7 +47,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.coagulantchip.attaboy
-        PRODUCT_NAME: AttaBoy
+        PRODUCT_NAME: FalloutCompanion
+        PRODUCT_MODULE_NAME: AttaBoy
         MARKETING_VERSION: "1.10"
         CURRENT_PROJECT_VERSION: "10010"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

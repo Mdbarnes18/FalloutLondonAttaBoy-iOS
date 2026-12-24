@@ -107,15 +107,15 @@ fun FalloutLondonApp() {
         }
 
         delay(450)
-        boot = "ATTA-BOY\nPOSITIONING..."
+        boot = "FALLOUT COMPANION\nPOSITIONING..."
         delay(700)
         boot = "DISPLAY INITIALIZING..."
         delay(650)
-        boot = "ATTA-BOY SYSTEM\nINITIALIZING"
+        boot = "FALLOUT COMPANION SYSTEM\nINITIALIZING"
         delay(900)
         boot = "SYSTEM CHECK ........ OK\nMEMORY ............. OK\nLINK ............... OK"
         delay(750)
-        boot = "SYSTEM READY\n\nWITH THANKS TO TEAM FOLON"
+        boot = "SYSTEM READY\n\nWITH THANKS TO BETHESDA AND TEAM FOLON"
         delay(1400)
         boot = "READY"
 
@@ -138,7 +138,7 @@ fun FalloutLondonApp() {
         AttaBoyShell {
             Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text((if (selectedGame == "COMMONWEALTH") "COMMONWEALTH" else "FOLON") + " // ATTA-BOY", color = Phosphor, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+                    Text((if (selectedGame == "COMMONWEALTH") "COMMONWEALTH" else "FOLON") + " // FALLOUT COMPANION", color = Phosphor, fontFamily = FontFamily.Monospace, fontSize = 11.sp)
                     Spacer(Modifier.weight(1f))
                     PackAssetIcon(if (selectedGame == "COMMONWEALTH") "world_commonwealth" else "world_london", Modifier.size(18.dp), "Selected game world")
                     Text(if (showingSettings) "MAIN" else "SETTINGS", color = Phosphor, fontFamily = FontFamily.Monospace, fontSize = 8.sp,
@@ -666,7 +666,7 @@ fun DataScreen(db: PipboyDatabase, connection: PipboyConnection, scope: kotlinx.
             Text("CLEAR", color = Phosphor, fontFamily = FontFamily.Monospace, fontSize = 8.sp,
                 modifier = Modifier.clickable { db.clearUpdateLog() }.padding(5.dp))
             Text("SAVE LOG", color = Phosphor, fontFamily = FontFamily.Monospace, fontSize = 8.sp,
-                modifier = Modifier.clickable { logSaveLauncher.launch("Atta-Boy-$selectedGame-Update-Log.txt") }.padding(5.dp))
+                modifier = Modifier.clickable { logSaveLauncher.launch("Fallout-Companion-$selectedGame-Update-Log.txt") }.padding(5.dp))
         }
         Text("${db.updateLog.size} EVENTS · MAX 10,000", color = Phosphor.copy(alpha = .6f),
             fontFamily = FontFamily.Monospace, fontSize = 7.sp)
@@ -703,7 +703,7 @@ fun DataScreen(db: PipboyDatabase, connection: PipboyConnection, scope: kotlinx.
                 color = Phosphor,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 8.sp,
-                modifier = Modifier.clickable { saveLauncher.launch("Atta-Boy-$selectedGame-Diagnostics.txt") }.padding(5.dp)
+                modifier = Modifier.clickable { saveLauncher.launch("Fallout-Companion-$selectedGame-Diagnostics.txt") }.padding(5.dp)
             )
         }
 

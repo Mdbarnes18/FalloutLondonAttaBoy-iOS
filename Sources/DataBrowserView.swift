@@ -37,7 +37,7 @@ struct DataBrowserView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    ScreenHeader(title: "DATA BROWSER", subtitle: "LIVE PIP-BOY DATABASE INSPECTOR")
+                    ScreenHeader(title: "DATA BROWSER", subtitle: "GAME DATABASE INSPECTOR")
                     PipPanel(title: "DIAGNOSTIC EXPORT") {
                         Text("Export the complete decoded database tree as a plain-text file for GitHub issues and troubleshooting.")
                             .font(.system(size: 9, design: .monospaced)).foregroundStyle(PipTheme.muted)
@@ -126,7 +126,7 @@ struct DataBrowserView: View {
                 isPresented: $showingExporter,
                 document: DiagnosticTextDocument(text: diagnosticText),
                 contentType: .plainText,
-                defaultFilename: "Atta-Boy-Diagnostics-\(Date.now.formatted(.iso8601.year().month().day())).txt"
+                defaultFilename: "Fallout-Companion-Diagnostics-\(Date.now.formatted(.iso8601.year().month().day())).txt"
             ) { result in
                 if case .failure(let error) = result { exportError = error.localizedDescription }
                 else { exportError = nil }
@@ -135,7 +135,7 @@ struct DataBrowserView: View {
                 isPresented: $showingLogExporter,
                 document: DiagnosticTextDocument(text: state.dataUpdateLog.joined(separator: "\n")),
                 contentType: .plainText,
-                defaultFilename: "Atta-Boy-Update-Log-\(Date.now.formatted(.iso8601.year().month().day())).txt"
+                defaultFilename: "Fallout-Companion-Update-Log-\(Date.now.formatted(.iso8601.year().month().day())).txt"
             ) { result in
                 if case .failure(let error) = result { logExportError = error.localizedDescription }
                 else { logExportError = nil }

@@ -1,6 +1,6 @@
 [Desktop Entry]
-Name=Fallout London Companion
-Comment=Fallout London Companion
+Name=Fallout Companion
+Comment=Fallout Companion
 Exec=fallout-london-companion
 Icon=org.falloutlondon.Companion
 Terminal=false

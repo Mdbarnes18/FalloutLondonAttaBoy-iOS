@@ -13,7 +13,7 @@ fun PipboyValue.displayText(): String = when (this) {
 
 fun PipboyDatabase.exportText(gameWorld: String, dataSource: String): String {
     val out = StringBuilder()
-    out.appendLine("ATTA-BOY DIAGNOSTIC DATA EXPORT")
+    out.appendLine("FALLOUT COMPANION DIAGNOSTIC DATA EXPORT")
     out.appendLine("Game world: $gameWorld")
     out.appendLine("Data source: $dataSource")
     out.appendLine("Generated UTC epoch ms: ${System.currentTimeMillis()}")

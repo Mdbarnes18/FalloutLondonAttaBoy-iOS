@@ -38,14 +38,14 @@ android {
         buildConfig = true
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
-    sourceSets["main"].res.srcDirs("$buildDir/generated/lockedIcon/res")
+    sourceSets["main"].res.srcDirs("$buildDir/generated/launcherIcon/res")
     sourceSets["main"].assets.srcDir("../../Assets/Maps")
-    tasks.register<Copy>("copyLockedAppIcon") {
-        from(project.file("../../Assets/AppIcon-Original.png"))
-        into(layout.buildDirectory.dir("generated/lockedIcon/res/drawable-nodpi"))
+    tasks.register<Copy>("copyLauncherIcon") {
+        from(project.file("../../Assets/FalloutCompanion.png"))
+        into(layout.buildDirectory.dir("generated/launcherIcon/res/drawable-nodpi"))
         rename { "app_icon.png" }
     }
-    tasks.named("preBuild").configure { dependsOn("copyLockedAppIcon") }
+    tasks.named("preBuild").configure { dependsOn("copyLauncherIcon") }
 }
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2026.09.00")

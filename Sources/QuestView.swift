@@ -39,7 +39,7 @@ struct QuestView: View {
     }
 
     private var databaseExportText: String {
-        var output = "FALLOUT: LONDON ATTA-BOY DATA EXPORT\n"
+        var output = "FALLOUT COMPANION DATA EXPORT\n"
         output += "Generated from the current live game database\n"
         output += "Entries: \(state.databaseEntries.count)\n\n"
         for entry in state.databaseEntries { output += "\(entry.path) = \(entry.value)\n" }
@@ -264,7 +264,7 @@ struct QuestView: View {
             isPresented: $showingDatabaseExporter,
             document: DatabaseTextDocument(text: databaseExportText),
             contentType: .plainText,
-            defaultFilename: "Fallout-London-ATTA-Boy-Data.txt"
+            defaultFilename: "Fallout-Companion-Data.txt"
         ) { result in
             if case .failure(let error) = result {
                 state.lastActionStatus = "DATA EXPORT FAILED · \(error.localizedDescription)"

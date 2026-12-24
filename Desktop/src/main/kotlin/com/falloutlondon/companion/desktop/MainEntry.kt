@@ -9,7 +9,7 @@ import androidx.compose.ui.window.application
 fun main() = application {
     Window(
         onCloseRequest = ::exitApplication,
-        title = "Fallout London Companion"
+        title = "Fallout Companion"
     ) {
         FalloutLondonApp()
     }
