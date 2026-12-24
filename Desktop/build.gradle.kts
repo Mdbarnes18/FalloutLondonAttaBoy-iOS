@@ -33,6 +33,7 @@ compose.desktop {
         // MainEntry.kt owns the real JVM main() used by both Linux and Windows launchers.
         mainClass = "com.falloutlondon.companion.desktop.MainEntryKt"
         nativeDistributions {
+            modules("java.prefs", "java.desktop", "java.logging", "jdk.unsupported")
             packageName = "Fallout London Companion"
             packageVersion = nativePackageVersion
             description = "Fallout London Companion desktop client"

@@ -4,7 +4,7 @@ on:
   push:
     branches: [dev, main]
   pull_request:
-    branches: [main]
+    branches: [dev, main]
   workflow_dispatch:
 
 concurrency:
@@ -42,6 +42,15 @@ jobs:
         run: |
           cp "app/build/outputs/apk/tv/debug/app-tv-debug.apk" \
             "dist/ATTA-Boy-Android-TV-Fire-TV.apk"
+      - name: Verify both APKs contain all seven world maps
+        run: |
+          for apk in dist/*.apk; do
+            unzip -Z1 "$apk" > "$RUNNER_TEMP/apk.txt"
+            for image in ../Assets/Maps/*/*.{png,jpg}; do
+              [ -f "$image" ] || continue
+              grep -Fx "assets/${image#../Assets/Maps/}" "$RUNNER_TEMP/apk.txt"
+            done
+          done
       - name: Upload mobile APK
         uses: actions/upload-artifact@v4
         with:

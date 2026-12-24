@@ -4,7 +4,7 @@ on:
   push:
     branches: [dev, main]
   pull_request:
-    branches: [main]
+    branches: [dev, main]
   workflow_dispatch:
 
 concurrency:
@@ -36,7 +36,7 @@ jobs:
       - name: Install Linux packaging tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder desktop-file-utils imagemagick
+          sudo apt-get install -y flatpak flatpak-builder desktop-file-utils imagemagick xvfb xauth libfuse2t64
       - name: Build DEB, RPM and desktop app
         run: gradle test packageReleaseDeb packageReleaseRpm createReleaseDistributable --no-daemon
       - name: Verify packaged desktop JVM entry point
@@ -63,7 +63,7 @@ jobs:
           curl -L --fail --retry 3 -o appimagetool.AppImage https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
           chmod +x appimagetool.AppImage
           VERSION="$(cat ../VERSION)"
-          ARCH=x86_64 APPIMAGETOOL_APP_NAME="Fallout London Companion" VERSION="$VERSION" ./appimagetool.AppImage --no-appstream "$GITHUB_WORKSPACE/AppDir" "$GITHUB_WORKSPACE/Fallout London Companion-$VERSION-x86_64.AppImage"
+          ARCH=x86_64 APPIMAGETOOL_APP_NAME="Fallout London Companion" VERSION="$VERSION" APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool.AppImage --no-appstream "$GITHUB_WORKSPACE/AppDir" "$GITHUB_WORKSPACE/Fallout London Companion-$VERSION-x86_64.AppImage"
       - name: Prepare Flatpak icon
         run: convert src/main/resources/app.png -resize '512x512>' src/main/resources/app-flatpak.png
       - name: Build Flatpak
