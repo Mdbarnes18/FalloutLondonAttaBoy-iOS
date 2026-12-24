@@ -36,7 +36,7 @@ jobs:
       - name: Install Linux packaging tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder desktop-file-utils imagemagick xvfb xauth libfuse2t64
+          sudo apt-get install -y flatpak flatpak-builder desktop-file-utils imagemagick xdotool xvfb xauth libfuse2t64
       - name: Build DEB, RPM and desktop app
         run: gradle test packageReleaseDeb packageReleaseRpm createReleaseDistributable --no-daemon
       - name: Verify packaged desktop JVM entry point
@@ -64,6 +64,19 @@ jobs:
           chmod +x appimagetool.AppImage
           VERSION="$(cat ../VERSION)"
           ARCH=x86_64 APPIMAGETOOL_APP_NAME="Fallout Companion" VERSION="$VERSION" APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool.AppImage --no-appstream "$GITHUB_WORKSPACE/AppDir" "$GITHUB_WORKSPACE/Fallout Companion-$VERSION-x86_64.AppImage"
+      - name: Launch AppImage and exercise all destinations
+        timeout-minutes: 3
+        run: |
+          app=$(find "$GITHUB_WORKSPACE" -maxdepth 1 -name 'Fallout Companion-*.AppImage' -print -quit)
+          chmod +x "$app"
+          xvfb-run -a -s "-screen 0 1440x1050x24" bash ../scripts/smoke_linux.sh "$app"
+      - name: Save demo screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fallout-Companion-screen-checks
+          path: screens/*.png
+          if-no-files-found: warn
       - name: Prepare Flatpak icon
         run: convert src/main/resources/app.png -resize '512x512>' src/main/resources/app-flatpak.png
       - name: Build Flatpak

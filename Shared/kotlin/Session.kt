@@ -123,10 +123,10 @@ internal data class GameData(
 
 internal fun Double.fmt() = String.format(java.util.Locale.US, "%.1f", this).removeSuffix(".0")
 
-internal class Session(val device: Device, private val scope: CoroutineScope) {
+internal class Session(val device: Device, private val scope: CoroutineScope, startOffline: Boolean = false) {
     var world by mutableStateOf(if (device.get("selectedGame") == "COMMONWEALTH") "COMMONWEALTH" else "LONDON")
         private set
-    var demo by mutableStateOf(device.get("demoMode_$world").toBoolean())
+    var demo by mutableStateOf(startOffline || device.get("demoMode_$world").toBoolean())
         private set
     var source by mutableStateOf("STANDBY")
     var link by mutableStateOf(LinkStatus("DISCONNECTED"))

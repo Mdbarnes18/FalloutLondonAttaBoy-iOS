@@ -66,6 +66,26 @@ jobs:
           $zip = "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.zip"
           Compress-Archive -Path $app -DestinationPath $zip -CompressionLevel Optimal
           if (-not (Test-Path $zip)) { throw "Portable ZIP was not created" }
+      - name: Test the extracted portable EXE and ZIP
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $out = Join-Path $env:RUNNER_TEMP 'portable-check'
+          & 7z x -y "-o$out" "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.exe"
+          if ($LASTEXITCODE -ne 0) { throw "Cannot extract portable EXE" }
+          Expand-Archive -LiteralPath "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.zip" -DestinationPath "$out-zip"
+          foreach ($folder in @($out,"$out-zip")) {
+            $exe = Join-Path $folder 'Fallout Companion\Fallout Companion.exe'
+            $process = Start-Process -FilePath $exe -ArgumentList '--demo' -PassThru
+            try {
+              Start-Sleep -Seconds 9
+              $process.Refresh()
+              if ($process.HasExited) { throw "Windows client exited early with code $($process.ExitCode)" }
+              Write-Host "Running $exe in offline demo mode"
+            } finally {
+              if (!$process.HasExited) { Stop-Process -Id $process.Id }
+            }
+          }
       - name: Collect Windows artifacts
         shell: pwsh
         run: |

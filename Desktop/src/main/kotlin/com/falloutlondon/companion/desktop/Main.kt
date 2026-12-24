@@ -18,9 +18,9 @@ import org.jetbrains.skia.Surface
 import org.jetbrains.skia.svg.SVGDOM
 
 @Composable
-fun FalloutLondonApp() {
+fun FalloutLondonApp(startOffline: Boolean) {
     val scope = rememberCoroutineScope()
-    val session = remember { Session(DesktopDevice(scope), scope) }
+    val session = remember { Session(DesktopDevice(scope), scope, startOffline) }
     CompanionApp(session, true) {}
 }
 
