@@ -1,17 +1,17 @@
-package com.falloutlondon.companion.desktop
+package com.falloutlondon.companion
 
 data class PlayerState(
-    val hp: Double = 110.0,
-    val maxHp: Double = 110.0,
-    val ap: Double = 100.0,
-    val maxAp: Double = 100.0,
+    val hp: Double = 0.0,
+    val maxHp: Double = 0.0,
+    val ap: Double = 0.0,
+    val maxAp: Double = 0.0,
     val radiation: Double = 0.0,
-    val carryWeight: Double = 42.0,
-    val maxWeight: Double = 185.0,
-    val xpProgress: Double = 0.62,
-    val perkPoints: Int = 1,
-    val level: Int = 1,
-    val special: List<Int> = listOf(5, 5, 5, 5, 5, 5, 5),
+    val carryWeight: Double = 0.0,
+    val maxWeight: Double = 0.0,
+    val xpProgress: Double = 0.0,
+    val perkPoints: Int = 0,
+    val level: Int = 0,
+    val special: List<Int> = List(7) { 0 },
     val limbConditions: Map<String, Double> = healthyLimbs(),
     val activeEffects: List<String> = emptyList()
 ) {
@@ -33,19 +33,19 @@ data class PlayerState(
                 maxAp = num("playerinfo.maxap", fallback.maxAp),
                 carryWeight = num("playerinfo.currweight", fallback.carryWeight),
                 maxWeight = num("playerinfo.maxweight", fallback.maxWeight),
-                xpProgress = num("playerinfo.xpprogresspct", fallback.xpProgress),
+                xpProgress = num("playerinfo.xpprogresspct", fallback.xpProgress).let { if (it > 1.0) it / 100 else it },
                 perkPoints = int("playerinfo.perkpoints", fallback.perkPoints),
                 level = int("playerinfo.xplevel", fallback.level),
                 radiation = num("status.rads", fallback.radiation),
                 special = (0 until 7).map { index -> int("special[${index}].value", fallback.special.getOrElse(index) { 5 }) },
                 limbConditions = mapOf(
-                    "HEAD" to num("stats.headcondition", 100.0) / 100.0,
-                    "TORSO" to num("stats.torsocondition", 100.0) / 100.0,
-                    "L ARM" to num("stats.larmcondition", 100.0) / 100.0,
-                    "R ARM" to num("stats.rarmcondition", 100.0) / 100.0,
-                    "L LEG" to num("stats.llegcondition", 100.0) / 100.0,
-                    "R LEG" to num("stats.rlegcondition", 100.0) / 100.0
-                )
+                    "HEAD" to num("stats.headcondition", -1.0) / 100.0,
+                    "TORSO" to num("stats.torsocondition", -1.0) / 100.0,
+                    "L ARM" to num("stats.larmcondition", -1.0) / 100.0,
+                    "R ARM" to num("stats.rarmcondition", -1.0) / 100.0,
+                    "L LEG" to num("stats.llegcondition", -1.0) / 100.0,
+                    "R LEG" to num("stats.rlegcondition", -1.0) / 100.0
+                ).filterValues { it >= 0 }
             )
         }
         private fun healthyLimbs() = mapOf(
@@ -56,7 +56,7 @@ data class PlayerState(
 }
 
 enum class MainTab(val label: String) { STAT("STAT"), MAP("MAP"), INV("ITEMS"), RADIO("RADIO"), QUESTS("QUESTS"), DATA("DATA") }
-enum class InventoryCategory(val label: String) { WEAPONS("WEAPONS"), APPAREL("APPAREL"), AID("AID"), MISC("MISC"), JUNK("JUNK"), AMMO("AMMO") }
+enum class InventoryCategory(val label: String) { WEAPONS("WEAPONS"), APPAREL("APPAREL"), AID("AID"), MISC("MISC"), JUNK("JUNK"), MODS("MODS"), AMMO("AMMO") }
 
 data class InventoryItem(
     val id: String,
@@ -84,10 +84,10 @@ class InventoryStore {
     val items = mutableListOf<InventoryItem>()
 
     fun refresh(db: PipboyDatabase) {
-        val root = db.nodeId("inventory") ?: return
+        items.clear()
+        val root = db.nodeId("inventory") ?: run { selectedItemId = null; return }
         val found = mutableListOf<InventoryItem>()
         scan(db, root, "inventory", null, 0, found)
-        items.clear()
         items.addAll(found.associateBy { it.id }.values.sortedBy { it.name.lowercase() })
         if (selectedItemId != null && items.none { it.id == selectedItemId }) selectedItemId = null
     }
@@ -97,13 +97,13 @@ class InventoryStore {
     private fun scan(db: PipboyDatabase, nodeId: Long, path: String, inherited: InventoryCategory?, depth: Int, out: MutableList<InventoryItem>) {
         if (depth >= 8) return
         makeItem(db, path, nodeId, inherited)?.let { out += it; return }
-        db.objectChildren(path).forEach { (key, child) -> scan(db, child, path + "." + key, categoryFromKey(key) ?: inherited, depth + 1, out) }
+        db.objectChildrenAtNode(nodeId).forEach { (key, child) -> scan(db, child, path + "." + key, categoryFromKey(key) ?: inherited, depth + 1, out) }
         db.arrayChildren(nodeId).forEachIndexed { index, child -> scan(db, child, path + "[" + index + "]", inherited, depth + 1, out) }
     }
 
     private fun makeItem(db: PipboyDatabase, path: String, nodeId: Long, inherited: InventoryCategory?): InventoryItem? {
-        fun str(key: String) = (db.value(path + "." + key) as? PipboyValue.StringValue)?.value
-        fun num(key: String): Double? = when (val v = db.value(path + "." + key)) {
+        fun str(key: String) = (db.objectValue(nodeId, key) as? PipboyValue.StringValue)?.value
+        fun num(key: String): Double? = when (val v = db.objectValue(nodeId, key)) {
             is PipboyValue.Float32 -> v.value.toDouble()
             is PipboyValue.Int32 -> v.value.toDouble()
             is PipboyValue.UInt32 -> v.value.toDouble()
@@ -118,19 +118,19 @@ class InventoryStore {
         val handle = uint("handleid") ?: uint("handleID")
         val favoriteRaw = (num("favorite") ?: -2.0).toInt()
         val favorite = favoriteRaw.takeIf { it in 0..11 }
-        val equipped = (num("equipstate") ?: num("equipped") ?: 0.0) != 0.0
-        val stackNode = db.nodeId(path + ".stackid")
+        val equipped = db.objectValue(nodeId, "equipped") == PipboyValue.Bool(true) || (num("equipstate") ?: num("equipped") ?: 0.0) != 0.0
+        val stackNode = db.objectNodeId(nodeId, "stackid")
         val stacks = stackNode?.let { db.arrayChildren(it).mapNotNull { child -> asUInt(db.valueAtNode(child)) } } ?: emptyList()
         val resolved = inherited ?: categoryFromFilterFlag(num("filterflag")) ?: categoryFromItem(db, path)
         return InventoryItem(
-            id = (handle ?: form ?: nodeId).toString() + "-" + resolved.label,
+            id = "$nodeId-${handle ?: form}-$resolved",
             name = name,
             count = (num("count") ?: num("quantity") ?: 1.0).toInt(),
             weight = num("weight") ?: 0.0,
             value = (num("value") ?: 0.0).toInt(),
             favoriteSlot = favorite,
             equipped = equipped,
-            legendary = (num("islegendary") ?: 0.0) != 0.0,
+            legendary = db.objectValue(nodeId, "islegendary") == PipboyValue.Bool(true) || (num("islegendary") ?: 0.0) != 0.0,
             damage = num("damage") ?: num("damagerating"),
             armor = num("armorrating") ?: num("damageresistance"),
             radiationResistance = num("radiationresistance"),
@@ -146,6 +146,7 @@ class InventoryStore {
         "aid", "medical" -> InventoryCategory.AID
         "misc", "miscellaneous" -> InventoryCategory.MISC
         "junk" -> InventoryCategory.JUNK
+        "mod", "mods" -> InventoryCategory.MODS
         "ammo", "ammunition" -> InventoryCategory.AMMO
         else -> null
     }
@@ -154,9 +155,10 @@ class InventoryStore {
         2 -> InventoryCategory.WEAPONS
         4 -> InventoryCategory.APPAREL
         8 -> InventoryCategory.AID
-        512, 1024 -> InventoryCategory.JUNK
+        512, 640 -> InventoryCategory.MISC
+        1024 -> InventoryCategory.JUNK
+        2048 -> InventoryCategory.MODS
         4096 -> InventoryCategory.AMMO
-        640 -> InventoryCategory.MISC
         else -> null
     }
 
@@ -177,39 +179,18 @@ class InventoryStore {
     }
 }
 
+/** Trigger once per low-health episode, never on each database update. */
 class MedicalController {
     var autoStimpakEnabled = false
     var threshold = 0.35
-    private var lastUseMs = 0L
+    private var used = false
 
-    suspend fun consume(player: PlayerState, db: PipboyDatabase, connection: PipboyConnection) {
-        if (!autoStimpakEnabled || player.maxHp <= 0.0 || player.hp <= 0.0 || player.hp / player.maxHp > threshold) return
-        useItem("inventory.stimpakobjectid", "inventory.stimpakobjectidisvalid", db, connection)
-    }
-
-    suspend fun useStimpak(db: PipboyDatabase, connection: PipboyConnection) =
-        useItem("inventory.stimpakobjectid", "inventory.stimpakobjectidisvalid", db, connection, true)
-
-    suspend fun useRadAway(db: PipboyDatabase, connection: PipboyConnection) =
-        useItem("inventory.radawayobjectid", "inventory.radawayobjectidisvalid", db, connection, true)
-
-    private suspend fun useItem(objectPath: String, validPath: String, db: PipboyDatabase, connection: PipboyConnection, bypassCooldown: Boolean = false) {
-        if (!bypassCooldown && System.currentTimeMillis() - lastUseMs < 2000L) return
-        if ((db.value(validPath) as? PipboyValue.Bool)?.value != true) return
-        val objectId = asUInt(db.value(objectPath)) ?: return
-        val handle = asUInt(db.objectValue(objectId, "handleid") ?: db.objectValue(objectId, "handleID")) ?: return
-        val stackNode = db.nodes[objectId]?.objectChildren?.get("stackid") ?: return
-        val stack = db.arrayChildren(stackNode).firstOrNull()?.let { asUInt(db.valueAtNode(it)) } ?: return
-        val version = asUInt(db.value("inventory.version")) ?: return
-        connection.sendRPC(0, listOf(handle, stack, version))
-        lastUseMs = System.currentTimeMillis()
-    }
-
-    private fun asUInt(value: PipboyValue?): Long? = when (value) {
-        is PipboyValue.UInt32 -> value.value
-        is PipboyValue.Int32 -> value.value.toLong().takeIf { it >= 0 }
-        is PipboyValue.UInt8 -> value.value.toLong()
-        is PipboyValue.Int8 -> value.value.toLong().takeIf { it >= 0 }
-        else -> null
+    fun shouldUse(player: PlayerState, available: Boolean): Boolean {
+        if (player.maxHp <= 0 || player.hp <= 0) return false
+        val low = player.hp / player.maxHp <= threshold
+        if (!low) used = false
+        if (!autoStimpakEnabled || used || !low || !available) return false
+        used = true
+        return true
     }
 }

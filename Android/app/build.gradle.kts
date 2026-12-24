@@ -38,8 +38,11 @@ android {
         buildConfig = true
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
+    sourceSets["main"].kotlin.srcDir("../../Shared/kotlin")
+    sourceSets["test"].kotlin.srcDir("../../Shared/test")
     sourceSets["main"].res.srcDirs("$buildDir/generated/launcherIcon/res")
     sourceSets["main"].assets.srcDir("../../Assets/Maps")
+    sourceSets["main"].assets.srcDir("../../Shared/demo")
     tasks.register<Copy>("copyLauncherIcon") {
         from(project.file("../../Assets/FalloutCompanion.png"))
         into(layout.buildDirectory.dir("generated/launcherIcon/res/drawable-nodpi"))
@@ -56,5 +59,6 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("org.json:json:20250517")
     testImplementation("junit:junit:4.13.2")
 }

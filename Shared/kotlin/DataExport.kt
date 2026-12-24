@@ -1,4 +1,4 @@
-package com.falloutlondon.companion.desktop
+package com.falloutlondon.companion
 
 fun PipboyValue.displayText(): String = when (this) {
     is PipboyValue.Bool -> value.toString()
@@ -26,6 +26,7 @@ fun PipboyDatabase.exportText(gameWorld: String, dataSource: String): String {
 
     val visited = mutableSetOf<Long>()
     fun walk(id: Long, path: String, depth: Int) {
+        if (depth > 96) return
         val node = nodes[id] ?: return
         val indent = "  ".repeat(depth)
         val type = when (val value = node.value) {

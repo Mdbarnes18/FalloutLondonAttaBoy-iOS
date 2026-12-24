@@ -22,6 +22,8 @@ targets:
     sources:
       - path: Sources
       - path: Assets.xcassets
+      - path: Shared/demo
+        buildPhase: resources
       # Keep this folder reference in sources: XcodeGen can silently drop
       # resources: entries when a target has multiple/nested source paths.
       - path: Assets/Maps
@@ -68,4 +70,6 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.coagulantchip.attaboy.tests
         PRODUCT_NAME: AttaBoyTests
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/FalloutCompanion.app/FalloutCompanion"
+        BUNDLE_LOADER: "$(TEST_HOST)"
         CODE_SIGNING_ALLOWED: NO
