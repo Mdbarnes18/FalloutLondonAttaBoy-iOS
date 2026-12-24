@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+
+## 1.10 — 2026-12-24 (prerelease)
+
 - Group all clients under Apps and keep one copy of every required asset. Build platform-specific icons and resources from the shared files, with CI checks for missing or duplicate resources.
 - Move historical asset packs out of the active tree and link to their original Git revision. Require an explicit manual run for the history reset workflow.
 - Rename the product and platform packages to Fallout Companion. Add the new radio tower icon, TV banner and boot credit for Bethesda and Team FOLON.
