@@ -25,7 +25,21 @@ internal val Danger = Color(0xFFFF805C)
 private val Wide = staticCompositionLocalOf { false }
 private val TV = staticCompositionLocalOf { false }
 private val shape = RoundedCornerShape(7.dp)
-private val navIcons = listOf("nav_stat", "nav_map", "nav_inventory", "nav_radio", "map_quest", "nav_data")
+
+@Composable
+private fun TabIcon(tab: MainTab, selected: Boolean) {
+    val strokes = remember(tab) { tabStrokes(tab) }
+    Canvas(Modifier.size(if (TV.current) 30.dp else 23.dp)) {
+        val scale = size.minDimension / 24f
+        val ink = if (selected) Pale else Amber
+        for (line in strokes) {
+            for (i in 2 until line.size step 2) {
+                drawLine(ink, Offset(line[i-2] * scale, line[i-1] * scale), Offset(line[i] * scale, line[i+1] * scale),
+                    scale * 1.85f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+        }
+    }
+}
 
 @Composable
 internal fun Print(text: String, color: Color = Pale, size: Int = 13, bold: Boolean = false,
@@ -131,7 +145,7 @@ internal fun CompanionApp(s: Session, permitted: Boolean, permission: () -> Unit
                 if (boot) {
                     Column(Modifier.clickable { boot = false }.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        device.Icon("logo", Modifier.size(if (compact) 56.dp else 94.dp))
+                        device.Logo(Modifier.size(if (compact) 56.dp else 94.dp))
                         Print("FALLOUT COMPANION", Amber, 24, true)
                         LinearProgressIndicator(Modifier.width(230.dp), color = Amber, trackColor = Panel)
                         Print("With thanks to Bethesda and Team FOLON", Pale, 12)
@@ -150,7 +164,7 @@ internal fun CompanionApp(s: Session, permitted: Boolean, permission: () -> Unit
                     }) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            device.Icon("logo", Modifier.size(30.dp))
+                            device.Logo(Modifier.size(30.dp))
                             Print("FALLOUT COMPANION", Amber, if (wide) 19 else 14, true, Modifier.weight(1f), 1)
                             if (wide) Print(s.world, Muted, 12, true)
                             Action(if (s.settings) "DONE" else "SETTINGS", selected = s.settings) {
@@ -189,7 +203,7 @@ internal fun CompanionApp(s: Session, permitted: Boolean, permission: () -> Unit
                                     s.settings = false
                                 }.heightIn(min = if (compact) 44.dp else 62.dp).padding(vertical = 5.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                    if (!compact) device.Icon(navIcons[index], Modifier.size(if (device.tv) 30.dp else 23.dp))
+                                    if (!compact) TabIcon(tab, selected)
                                     Print(tab.label, if (selected) Pale else Muted, if (wide) 13 else 10, true, lines = 1)
                                     Spacer(Modifier.width(24.dp).height(2.dp).background(if (selected) Amber else Color.Transparent))
                                 }

@@ -14,11 +14,13 @@ A single push to `dev` starts the release orchestrator. It waits for the iOS IPA
 
 The orchestrator runs only on `push` to `dev`, not on each individual `workflow_run` completion. This prevents four platform completions from racing to create multiple releases for one commit. Release jobs are serialized, and an existing tag is never overwritten.
 
+When device verification is pending, the same job saves a combined test build with all ten packages, checksums and a manifest for 30 days. It leaves public tags and the next version untouched.
+
 ## Automatic version sequence
 
 The root `VERSION` file always contains the **next version to build**, not the most recently published version.
 
-- The current release line is `1.08`; the next prepared version is `1.09`.
+- The rebuild starts at `1.10`, following the published `1.09` tag.
 - After a successful release, automation advances `VERSION` to the next number (for example, `1.09` becomes `1.10`).
 - The same post-release update archives the `Unreleased` changelog notes under the published version.
 - The bot metadata commit does not start another build; the next developer push to `dev` uses the newly prepared version.

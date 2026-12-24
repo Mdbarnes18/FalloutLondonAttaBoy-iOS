@@ -1,17 +1,9 @@
-# Shared Project Contract
+# Shared client code
 
-This directory records behavior that must remain consistent across native iOS, Android, Windows and Linux clients.
+Android mobile, TV, Windows and Linux compile the sources in `kotlin`. Native adapters handle permission requests, launcher integration, settings, images, file export and feedback. The iOS and iPadOS client uses SwiftUI and the same protocol and offline worlds.
 
-## Shared contract
-
-- Discovery and connection behavior.
-- Packet framing and message types.
-- Binary database/object graph semantics.
-- Local-map packet semantics.
-- RPC command definitions and argument ordering.
-- Fallout: London data vocabulary verified from captures.
-- Player, inventory, quest, map and radio data models.
-- Demo/test data and protocol captures.
-- Requirement and verification status.
-
-Platform-specific UI, networking APIs, lifecycle handling, audio, haptics, file export and rendering remain native. The SwiftUI iOS implementation is the primary protocol reference; Android and desktop are parallel Kotlin implementations and must be checked against the same contract.
+- `kotlin/GameLink.kt` owns game discovery, connection lifecycle, framing and serialized commands.
+- `kotlin/Session.kt` handles live data, per-world caches, read-only mode and preferences.
+- `test/CompanionTests.kt` runs against Android JVM unit tests and Compose Desktop tests. Its simulated game listens only on loopback and uses ephemeral ports.
+- `demo/*.txt` contains base64 type-3 database payloads. Recreate the two files with `python3 Shared/tools/make_demo.py`.
+- `fixtures/packets.json` contains 17 synthetic wire cases. Verify them with `python3 Shared/tools/generate_and_verify_fixtures.py`.

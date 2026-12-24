@@ -63,3 +63,23 @@ jobs:
           name: Fallout-Companion-android-tv-fire-tv-apk
           path: Android/dist/Fallout-Companion-Android-TV-Fire-TV.apk
           if-no-files-found: error
+      - name: Enable KVM for the test emulator
+        run: |
+          sudo chown "$(id -u)" /dev/kvm
+      - name: Open mobile and TV on an emulator and test remote navigation
+        uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 14
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          profile: pixel_6
+          script: bash scripts/smoke_android.sh
+      - name: Upload Android demo screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fallout-Companion-android-screens
+          path: screens/*.png
+          if-no-files-found: warn

@@ -43,7 +43,8 @@ jobs:
         shell: pwsh
         run: |
           $app = "build\compose\binaries\main-release\app\Fallout Companion"
-          $archive = "$env:RUNNER_TEMP\FalloutLondonCompanion-portable.7z"
+          $app = (Resolve-Path -LiteralPath $app).Path
+          $archive = "$env:RUNNER_TEMP\FalloutCompanion-portable.7z"
           $config = "$env:RUNNER_TEMP\portable-config.txt"
           $sfx = "C:\Program Files\7-Zip\7z.sfx"
           $output = "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.exe"
@@ -53,8 +54,12 @@ jobs:
           GUIMode="2"
           ;!@InstallEnd@!
           '@ | Set-Content -Encoding UTF8 $config
-          & 7z a -mx=9 $archive $app
-          if ($LASTEXITCODE -ne 0) { throw "7-Zip failed with exit code $LASTEXITCODE" }
+          # Store only the product folder, never Gradle's build path.
+          Push-Location -LiteralPath (Split-Path -Parent $app)
+          try {
+            & 7z a -mx=7 $archive 'Fallout Companion'
+            if ($LASTEXITCODE -ne 0) { throw "7-Zip failed with exit code $LASTEXITCODE" }
+          } finally { Pop-Location }
           $outputStream = [System.IO.File]::Create($output)
           try {
             foreach ($source in @($sfx, $config, $archive)) {
@@ -64,7 +69,7 @@ jobs:
           } finally { $outputStream.Dispose() }
           if (-not (Test-Path $output)) { throw "Portable EXE was not created" }
           $zip = "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.zip"
-          Compress-Archive -Path $app -DestinationPath $zip -CompressionLevel Optimal
+          [System.IO.Compression.ZipFile]::CreateFromDirectory($app, $zip, [System.IO.Compression.CompressionLevel]::Optimal, $true)
           if (-not (Test-Path $zip)) { throw "Portable ZIP was not created" }
       - name: Test the extracted portable EXE and ZIP
         shell: pwsh
@@ -76,7 +81,11 @@ jobs:
           Expand-Archive -LiteralPath "$env:GITHUB_WORKSPACE\Fallout Companion Windows Portable.zip" -DestinationPath "$out-zip"
           foreach ($folder in @($out,"$out-zip")) {
             $exe = Join-Path $folder 'Fallout Companion\Fallout Companion.exe'
-            $process = Start-Process -FilePath $exe -ArgumentList '--demo' -PassThru
+            if (!(Test-Path -LiteralPath $exe -PathType Leaf)) {
+              Get-ChildItem -LiteralPath $folder -Filter '*.exe' -Recurse | ForEach-Object FullName
+              throw "Archive missing launcher at $exe"
+            }
+            $process = Start-Process -FilePath $exe -ArgumentList '--demo' -WorkingDirectory (Split-Path -Parent $exe) -PassThru
             try {
               Start-Sleep -Seconds 9
               $process.Refresh()

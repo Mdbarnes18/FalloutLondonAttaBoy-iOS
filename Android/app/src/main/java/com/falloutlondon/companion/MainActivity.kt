@@ -53,7 +53,9 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            val session = remember { Session(device, scope) }
+            val session = remember {
+                Session(device, scope, startOffline = BuildConfig.DEBUG && intent.getBooleanExtra("offlineDemo", false))
+            }
             val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
             LaunchedEffect(session.demo) {
                 if (!session.demo && !granted && !allowed()) permission.launch(LAN)
@@ -107,8 +109,7 @@ private class AndroidDevice(private val activity: ComponentActivity,
         }.isSuccess
         result(if (ok) "Copied to clipboard" else "Clipboard unavailable or data too large. Save TXT instead.")
     }
-    @Composable override fun Icon(name: String, modifier: Modifier) {
-        if (name == "logo") Image(painterResource(R.drawable.app_icon), null, modifier)
-        else PackAssetIcon(name, modifier)
+    @Composable override fun Logo(modifier: Modifier) {
+        Image(painterResource(R.drawable.app_icon), null, modifier)
     }
 }

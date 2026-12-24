@@ -58,6 +58,35 @@ class CompanionTests {
         }
     }
 
+    @Test fun desktopFallbackAndSilentGameKeepalive() = runBlocking {
+        val local = InetAddress.getByName("127.0.0.1")
+        DatagramSocket(0, local).use { silent ->
+            ServerSocket(0, 1, local).use { game ->
+                val link = GameLink(silent.localPort, game.localPort, { setOf(local) }, 120, 50,
+                    desktop = true, idleIntervalMs = 150)
+                game.soTimeout = 5000
+                val server = launch(Dispatchers.IO) {
+                    game.accept().use {
+                        it.soTimeout = 3000
+                        it.getOutputStream().write(byteArrayOf(2, 0, 0, 0, 1, 123, 125))
+                        val beat = readFrame(DataInputStream(it.getInputStream()))
+                        assertEquals(0, beat.first)
+                        assertTrue(beat.second.isEmpty())
+                        link.close()
+                    }
+                }
+                var connected = false
+                try {
+                    withTimeout(7000) {
+                        link.run(null, null, { if (it.host == "127.0.0.1") connected = true }, {})
+                    }
+                    server.join()
+                    assertTrue(connected)
+                } finally { link.close() }
+            }
+        }
+    }
+
     @Test fun oneTreatmentPerEpisode() {
         val controller = MedicalController()
         val low = PlayerState(hp = 10.0, maxHp = 100.0)

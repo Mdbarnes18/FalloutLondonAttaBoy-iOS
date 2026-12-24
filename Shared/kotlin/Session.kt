@@ -9,6 +9,7 @@ import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
 internal interface Device {
+    val desktop: Boolean get() = false
     val tv: Boolean get() = false
     val hapticSupport: Boolean get() = false
     val directory: File
@@ -19,7 +20,7 @@ internal interface Device {
     fun local(map: PipboyLocalMapUpdate): ImageBitmap
     fun feedback(audio: Boolean, haptics: Boolean)
     fun export(name: String, text: String, copy: Boolean, result: (String) -> Unit)
-    @Composable fun Icon(name: String, modifier: androidx.compose.ui.Modifier)
+    @Composable fun Logo(modifier: androidx.compose.ui.Modifier)
 }
 
 internal data class Texture(val image: ImageBitmap, val width: Int, val height: Int)
@@ -220,7 +221,7 @@ internal class Session(val device: Device, private val scope: CoroutineScope, st
             return
         }
         if (!active) return
-        val client = GameLink()
+        val client = GameLink(desktop = device.desktop)
         network = client
         var lastSave = 0L
         val target = manual
@@ -232,9 +233,12 @@ internal class Session(val device: Device, private val scope: CoroutineScope, st
                     if (epoch != id) return@withContext
                     link = state
                     source = "STANDBY"
-                    data.logConnectionEvent(state.label)
-                    if (state.host != null || game.nodes > 0) {
-                        data.reset()
+                    val reset = state.host != null || game.nodes > 0
+                    lock.withLock {
+                        if (reset) data.reset()
+                        data.logConnectionEvent(state.label)
+                    }
+                    if (reset) {
                         game = GameData()
                         revision++
                         server = ""

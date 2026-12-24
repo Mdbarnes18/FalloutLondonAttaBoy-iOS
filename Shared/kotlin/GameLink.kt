@@ -57,7 +57,8 @@ internal data class LinkStatus(val label: String, val host: String? = null, val 
 internal class GameLink(
     private val udpPort: Int = 28000, private val tcpPort: Int = 27000,
     private val targets: () -> Set<InetAddress> = ::discoveryTargets,
-    private val windowMs: Long = 4200, private val initialDelay: Long = 1000
+    private val windowMs: Long = 4200, private val initialDelay: Long = 1000,
+    private val desktop: Boolean = false, private val idleIntervalMs: Long = 20000
 ) : AutoCloseable {
     @Volatile private var socket: Socket? = null
     @Volatile private var discovery: DatagramSocket? = null
@@ -109,7 +110,9 @@ internal class GameLink(
                 }
             }
             if (busy) throw IOException("Game busy. Disconnect the other companion")
-            return saved?.takeIf { it.isNotBlank() } ?: throw IOException("No reply on UDP 28000. Check game settings or enter PC IP")
+            if (!saved.isNullOrBlank()) return saved
+            if (desktop) return "127.0.0.1"
+            throw IOException("No reply on UDP 28000. Check game settings or enter PC IP")
         }
     }
 
@@ -137,28 +140,47 @@ internal class GameLink(
                     tcp.soTimeout = 10000
                     val input = DataInputStream(tcp.getInputStream().buffered())
                     var accepted = false
-                    var lastSent = System.nanoTime()
-                    while (isActive && !stopped) {
-                        val (type, payload) = readFrame(input)
-                        if (type == 0 || System.nanoTime() - lastSent >= 2_000_000_000L) {
-                            frame(tcp, 0, ByteArray(0))
-                            lastSent = System.nanoTime()
+                    val lastSent = java.util.concurrent.atomic.AtomicLong(System.nanoTime())
+                    // While a game is paused the reader may block. Heartbeats must
+                    // continue on that exact connection, independently of incoming data.
+                    val heartbeat = launch {
+                        while (isActive && !stopped) {
+                            delay(idleIntervalMs)
+                            if (System.nanoTime() - lastSent.get() < idleIntervalMs * 1_000_000L) continue
+                            try {
+                                frame(tcp, 0, ByteArray(0))
+                                lastSent.set(System.nanoTime())
+                            } catch (_: Exception) {
+                                runCatching { tcp.close() }
+                                break
+                            }
                         }
-                        if (type == 0) continue
-                        val message = PipboyPacketDecoder.decode(type, payload) ?: continue
-                        if (message is PipboyUpdate.Refused) throw IOException("Game refused link. Check for another companion")
-                        if (message is PipboyUpdate.Handshake && runCatching { JSONObject(message.json.trimEnd('\u0000')) }.isFailure)
-                            throw IOException("Invalid game handshake")
-                        if (!accepted) {
-                            if (message !is PipboyUpdate.Handshake && message !is PipboyUpdate.Data) continue
-                            accepted = true
-                            tcp.soTimeout = 65000
-                            failures = 0
-                            lastGood = host
-                            status(LinkStatus("CONNECTED · $host", host))
+                    }
+                    try {
+                        while (isActive && !stopped) {
+                            val (type, payload) = readFrame(input)
+                            if (type == 0 || System.nanoTime() - lastSent.get() >= 2_000_000_000L) {
+                                frame(tcp, 0, ByteArray(0))
+                                lastSent.set(System.nanoTime())
+                            }
+                            if (type == 0) continue
+                            val message = PipboyPacketDecoder.decode(type, payload) ?: continue
+                            if (message is PipboyUpdate.Refused) throw IOException("Game refused link. Check for another companion")
+                            if (message is PipboyUpdate.Handshake && runCatching { JSONObject(message.json.trimEnd('\u0000')) }.isFailure)
+                                throw IOException("Invalid game handshake")
+                            if (!accepted) {
+                                if (message !is PipboyUpdate.Handshake && message !is PipboyUpdate.Data) continue
+                                accepted = true
+                                tcp.soTimeout = 65000
+                                failures = 0
+                                lastGood = host
+                                status(LinkStatus("CONNECTED · $host", host))
+                            }
+                            if (message is PipboyUpdate.Data && message.records.isNotEmpty()) ready = tcp
+                            update(message)
                         }
-                        if (message is PipboyUpdate.Data && message.records.isNotEmpty()) ready = tcp
-                        update(message)
+                    } finally {
+                        heartbeat.cancel()
                     }
                 }
             } catch (cancelled: CancellationException) {

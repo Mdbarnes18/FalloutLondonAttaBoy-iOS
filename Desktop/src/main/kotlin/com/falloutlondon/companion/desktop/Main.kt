@@ -13,9 +13,6 @@ import java.util.prefs.Preferences
 import javax.swing.JFileChooser
 import javax.swing.JOptionPane
 import kotlinx.coroutines.*
-import org.jetbrains.skia.Data
-import org.jetbrains.skia.Surface
-import org.jetbrains.skia.svg.SVGDOM
 
 @Composable
 fun FalloutLondonApp(startOffline: Boolean) {
@@ -25,6 +22,7 @@ fun FalloutLondonApp(startOffline: Boolean) {
 }
 
 private class DesktopDevice(private val scope: CoroutineScope) : Device {
+    override val desktop = true
     private val prefs = Preferences.userRoot().node("fallout-london-companion")
     override val directory = File(System.getenv("XDG_DATA_HOME") ?: System.getenv("LOCALAPPDATA")
         ?: System.getProperty("user.home") + "/.local/share", "fallout-companion")
@@ -65,17 +63,8 @@ private class DesktopDevice(private val scope: CoroutineScope) : Device {
             result(if (ok) "Saved ${file.name}" else "Could not save file")
         }
     }
-    @Composable override fun Icon(name: String, modifier: Modifier) {
-        val image = remember(name) {
-            if (name == "logo") org.jetbrains.skia.Image.makeFromEncoded(resource("FalloutCompanion.png")).toComposeImageBitmap()
-            else {
-                val svg = SVGDOM(Data.makeFromBytes(resource("assets/atta-boy/shared/$name.svg")))
-                svg.setContainerSize(64f, 64f)
-                val surface = Surface.makeRasterN32Premul(64, 64)
-                svg.render(surface.canvas)
-                surface.makeImageSnapshot().toComposeImageBitmap()
-            }
-        }
-        Image(image, null, modifier, colorFilter = if (name == "logo") null else ColorFilter.tint(Color(0xFFFFB03D)))
+    @Composable override fun Logo(modifier: Modifier) {
+        val image = remember { org.jetbrains.skia.Image.makeFromEncoded(resource("FalloutCompanion.png")).toComposeImageBitmap() }
+        Image(image, null, modifier)
     }
 }

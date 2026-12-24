@@ -53,8 +53,7 @@ struct ContentView: View {
                                 } label: {
                                     VStack(spacing: 3) {
                                         if !compact {
-                                            Image(tab.assetName).renderingMode(.template).resizable().scaledToFit()
-                                                .frame(width: 23, height: 23).foregroundStyle(PipTheme.amber)
+                                            TabIcon(tab: tab, selected: selected).frame(width: 23, height: 23)
                                         }
                                         Text(tab.title)
                                             .font(.system(size: wide ? 13 : 10, weight: .bold, design: .monospaced))
@@ -110,15 +109,21 @@ struct ContentView: View {
     }
 }
 
-private extension AppTab {
-    var assetName: String {
-        switch self {
-        case .status: "pack_nav_stat"
-        case .map: "pack_nav_map"
-        case .inventory: "pack_nav_inventory"
-        case .radio: "pack_nav_radio"
-        case .quests: "pack_map_quest"
-        case .data: "pack_nav_data"
+private struct TabIcon: View {
+    let tab: AppTab
+    let selected: Bool
+    var body: some View {
+        Canvas { context, size in
+            let scale = min(size.width, size.height) / 24
+            var path = Path()
+            for line in tab.strokes {
+                path.move(to: CGPoint(x: line[0] * scale, y: line[1] * scale))
+                for i in stride(from: 2, to: line.count, by: 2) {
+                    path.addLine(to: CGPoint(x: line[i] * scale, y: line[i+1] * scale))
+                }
+            }
+            context.stroke(path, with: .color(selected ? PipTheme.pale : PipTheme.amber),
+                           style: StrokeStyle(lineWidth: scale * 1.85, lineCap: .round, lineJoin: .round))
         }
     }
 }

@@ -192,7 +192,7 @@ final class AttaBoyState: ObservableObject {
     }
 
     func startIfNeeded() {
-        guard !started else { return }
+        guard !started, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         started = true
         if demoModeEnabled { loadOffline() } else { discoverGame() }
     }

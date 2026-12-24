@@ -136,16 +136,16 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
 
-      - name: Enforce cross-platform UI parity release gate
+      - name: Read release readiness
+        id: review
         if: steps.builds.outputs.release_ready == 'true'
         run: |
-          set -euo pipefail
-          if ! grep -Fq '<!-- RELEASE_PARITY_STATUS: READY -->' Documentation/PLATFORM_UI_PARITY.md; then
-            echo "::error::Release blocked: cross-platform UI parity has not been signed off."
-            echo "Complete Documentation/PLATFORM_UI_PARITY.md for iOS, Android mobile, Android TV/Fire TV, Windows, and Linux before publishing."
-            exit 1
+          if grep -Fxq '<!-- RELEASE_PARITY_STATUS: READY -->' Documentation/PLATFORM_UI_PARITY.md; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Development build only. See Documentation/PLATFORM_UI_PARITY.md for outstanding checks. No release or version change." >> "$GITHUB_STEP_SUMMARY"
           fi
-          echo "Cross-platform UI parity sign-off found."
 
       - name: Download platform artifacts
         if: steps.builds.outputs.release_ready == 'true'
@@ -232,7 +232,7 @@ jobs:
               sections.append((current_title, current_lines))
 
           matching = [(title, body) for title, body in sections
-                      if title.lower().startswith(version.lower())]
+                      if title.split() and title.split()[0] == version]
           if not matching:
               matching = [(title, body) for title, body in sections
                           if title.lower().startswith("unreleased")]
@@ -337,8 +337,22 @@ jobs:
           print(f"Generated detailed notes and provenance for {len(packages)} packages.")
           PY
 
+      - name: Save all ten development packages and checksums
+        if: steps.review.outputs.publish == 'false'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fallout-Companion-${{ steps.version.outputs.version }}-test-build
+          path: |
+            release/Fallout-Companion-*
+            release/BUILD-MANIFEST-*.json
+            release/SHA256SUMS-*.txt
+            CHANGELOG.md
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Create coordinated release
-        if: steps.builds.outputs.release_ready == 'true'
+        if: steps.review.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -357,7 +371,7 @@ jobs:
             --target "$SHA"
 
       - name: Advance the next version and archive the released changelog
-        if: steps.builds.outputs.release_ready == 'true'
+        if: steps.review.outputs.publish == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.builds.outputs.version }}

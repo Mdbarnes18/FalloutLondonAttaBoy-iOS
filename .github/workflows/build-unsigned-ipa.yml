@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ios-build-${{ github.ref }}
+  group: ios-native-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -42,15 +42,34 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
       - name: Verify shared protocol fixtures
-        run: python3 Shared/tools/generate_and_verify_fixtures.py
+        run: |
+          python3 Shared/tools/generate_and_verify_fixtures.py
+          python3 Shared/tools/navigation.py --check
       - name: Validate iOS asset references
         run: python3 scripts/validate_ios_asset_references.py
       - name: Run iOS unit tests (simulator)
         run: |
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if 'iPhone' in x['name']))")
-          xcodebuild test -project AttaBoy.xcodeproj -scheme AttaBoy -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/AttaBoyTestDerivedData" MARKETING_VERSION="${{ steps.app-version.outputs.version }}" \
+          xcodebuild test -parallel-testing-enabled NO -project AttaBoy.xcodeproj -scheme AttaBoy -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/AttaBoyTestDerivedData" MARKETING_VERSION="${{ steps.app-version.outputs.version }}" \
             CURRENT_PROJECT_VERSION="${{ steps.app-version.outputs.build_number }}" \
             CODE_SIGNING_ALLOWED=NO
+          echo "IOS_SIMULATOR=$UDID" >> "$GITHUB_ENV"
+      - name: Launch the demo on the simulator
+        run: |
+          xcrun simctl boot "$IOS_SIMULATOR" 2>/dev/null || true
+          xcrun simctl bootstatus "$IOS_SIMULATOR" -b
+          APP="$RUNNER_TEMP/AttaBoyTestDerivedData/Build/Products/Debug-iphonesimulator/FalloutCompanion.app"
+          xcrun simctl install "$IOS_SIMULATOR" "$APP"
+          STARTED=$(xcrun simctl launch --terminate-running-process "$IOS_SIMULATOR" com.coagulantchip.attaboy -gameWorld FALLOUT_LONDON -demoMode_FALLOUT_LONDON YES)
+          echo "$STARTED"
+          sleep 6
+          xcrun simctl io "$IOS_SIMULATOR" screenshot ios-demo.png
+          kill -0 "${STARTED##* }"
+      - name: Save iOS demo screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fallout-Companion-iOS-screen
+          path: ios-demo.png
       - name: Build unsigned iOS app
         run: |
           xcodebuild \
@@ -91,6 +110,9 @@ jobs:
         run: |
           APP_PATH="$RUNNER_TEMP/AttaBoyDerivedData/Build/Products/Release-iphoneos/FalloutCompanion.app"
           test -d "$APP_PATH"
+          EXECUTABLE=$(plutil -extract CFBundleExecutable raw "$APP_PATH/Info.plist")
+          test -x "$APP_PATH/$EXECUTABLE"
+          for sample in LONDON COMMONWEALTH; do test -s "$APP_PATH/$sample.txt"; done
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/FalloutCompanion.app"
           cd "$RUNNER_TEMP/ipa"
