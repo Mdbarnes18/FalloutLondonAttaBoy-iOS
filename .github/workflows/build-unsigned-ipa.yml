@@ -17,8 +17,8 @@ concurrency:
 jobs:
   build:
     name: Build for SideStore
-    # A retry uses the alternate Mac pool if the first one runs out of capacity.
-    runs-on: ${{ github.run_attempt == 1 && 'macos-26-intel' || 'macos-26' }}
+    # Keep retries in the same runner pool as the tested simulator.
+    runs-on: macos-26-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -73,18 +73,30 @@ jobs:
       - name: Launch the demo on the simulator
         timeout-minutes: 7
         run: |
+          set -euo pipefail
           xcrun simctl bootstatus "$IOS_SIMULATOR" -b
+          xcrun swiftc scripts/verify_apple_screen.swift -o "$RUNNER_TEMP/check-screen"
+          capture_screen() {
+            local page="$1" pid="$2" path="ios-$1.png"
+            local deadline=$((SECONDS + 100))
+            until (( SECONDS >= deadline )); do
+              sleep 3
+              kill -0 "$pid"
+              rm -f "$path"
+              if xcrun simctl io "$IOS_SIMULATOR" screenshot "$path" && "$RUNNER_TEMP/check-screen" "$path" "$page"; then
+                return 0
+              fi
+            done
+            echo "::error::Simulator did not render $page in time"
+            return 1
+          }
           APP="$RUNNER_TEMP/FalloutCompanionTestDerivedData/Build/Products/Debug-iphonesimulator/FalloutCompanion.app"
           xcrun simctl install "$IOS_SIMULATOR" "$APP"
           STARTED=$(xcrun simctl launch --terminate-running-process "$IOS_SIMULATOR" com.coagulantchip.attaboy -gameWorld FALLOUT_LONDON -demoMode_FALLOUT_LONDON YES)
           echo "$STARTED"
-          sleep 6
-          xcrun simctl io "$IOS_SIMULATOR" screenshot ios-demo.png
-          kill -0 "${STARTED##* }"
+          capture_screen demo "${STARTED##* }"
           STARTED=$(xcrun simctl launch --terminate-running-process "$IOS_SIMULATOR" com.coagulantchip.attaboy -gameWorld FALLOUT_LONDON -demoMode_FALLOUT_LONDON YES -previewMap YES)
-          sleep 8
-          xcrun simctl io "$IOS_SIMULATOR" screenshot ios-map.png
-          kill -0 "${STARTED##* }"
+          capture_screen map "${STARTED##* }"
       - name: Save iOS demo screenshots
         uses: actions/upload-artifact@v4
         with:
