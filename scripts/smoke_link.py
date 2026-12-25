@@ -72,7 +72,7 @@ def check_map(client, stream, window):
 
     # Only the first LOCAL selection is a click. Every subsequent request must be automatic.
     click(window, 265, 728)
-    time.sleep(1)
+    capture("map-before-local")
     click(window, 120, 195)
     first = request()
     client.sendall(tile(1))
@@ -126,9 +126,11 @@ def check(udp, tcp):
                                              '^Fallout Companion$'], timeout=25, text=True).splitlines()[0]
             subprocess.run(['xdotool','windowmove',window,'0','0','windowsize',window,'1060','765'],check=True)
             time.sleep(4)
+            # Exercise the map before a radio confirmation adds a line above the controls.
+            SCREENS.mkdir(exist_ok=True)
+            check_map(client, stream, window)
             click(window, 617, 728)
             time.sleep(1)
-            SCREENS.mkdir(exist_ok=True)
             subprocess.run(['import','-window',window,SCREENS/'simulated-game.png'],check=True)
             click(window, 665, 255)
             kind, body = read_frame(stream)
@@ -141,7 +143,6 @@ def check(udp, tcp):
             time.sleep(.5)
             assert (Path(os.environ['XDG_DATA_HOME'])/'fallout-companion/world-LONDON.json').is_file()
             print('AppImage discovered the simulated game, reconnected, saved a snapshot and sent the correct station ID.')
-            check_map(client, stream, window)
 
 
 if __name__ == '__main__':

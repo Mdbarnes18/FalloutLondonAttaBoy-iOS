@@ -32,9 +32,10 @@ struct WorldMapView: View {
 
     // Never plot world coordinates on an interior tile. If the character has
     // left an old tile, switch to the current live grid while waiting for a new one.
-    private var tile: PipboyLocalMapUpdate? {
-        guard local, let tile = state.localMap else { return nil }
-        if let p = player, LocalFrame(tile).project(p.x, p.y) == nil,
+    private var tile: PipboyLocalMapUpdate? { local ? usableLocalTile : nil }
+    private var usableLocalTile: PipboyLocalMapUpdate? {
+        guard let tile = state.localMap else { return nil }
+        if let p = state.map.localPlayer, LocalFrame(tile).project(p.x, p.y) == nil,
            state.map.grid?.project(p.x, p.y) != nil { return nil }
         return tile
     }
@@ -122,7 +123,7 @@ struct WorldMapView: View {
                     Button("REQUEST LOCAL") {
                         local = true
                         resetView()
-                        if tile == nil { retry &+= 1 }
+                        if usableLocalTile == nil { retry &+= 1 }
                         else { state.requestLocalMapSnapshot(revision: state.map.revision, manual: true) }
                     }.disabled(!state.isLiveData || transition != nil)
                     Button("CHANGE WORLD") { state.showingSettings = true }

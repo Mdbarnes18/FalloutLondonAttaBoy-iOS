@@ -36,7 +36,8 @@ internal fun WorldMap(s: Session) {
     val cellKey = map.revision
     val transition = if (s.live) map.phase.message else null
     var retry by remember { mutableIntStateOf(0) }
-    val snapshot = if (local) map.usableTile(s.game.local) else null
+    val usableTile = map.usableTile(s.game.local)
+    val snapshot = if (local) usableTile else null
     val pending = LocalMapRequest.pending(local, s.live, map, snapshot != null, retry)
     LaunchedEffect(pending) {
         val request = pending ?: return@LaunchedEffect
@@ -88,7 +89,7 @@ internal fun WorldMap(s: Session) {
             Action("REQUEST LOCAL", s.live && transition == null) {
                 local = true
                 reset()
-                if (snapshot == null) retry++ else s.requestLocalMap(cellKey, manualRequest = true)
+                if (usableTile == null) retry++ else s.requestLocalMap(cellKey, manualRequest = true)
             }
             Action("CHANGE WORLD") { s.settings = true }
         }
