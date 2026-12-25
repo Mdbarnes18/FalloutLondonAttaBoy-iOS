@@ -97,7 +97,10 @@ class InventoryStore {
     private fun scan(db: PipboyDatabase, nodeId: Long, path: String, inherited: InventoryCategory?, depth: Int, out: MutableList<InventoryItem>) {
         if (depth >= 8) return
         makeItem(db, path, nodeId, inherited)?.let { out += it; return }
-        db.objectChildrenAtNode(nodeId).forEach { (key, child) -> scan(db, child, path + "." + key, categoryFromKey(key) ?: inherited, depth + 1, out) }
+        db.objectChildrenAtNode(nodeId).forEach { (key, child) ->
+            if (depth == 0 && (key.equals("invcomponents", true) || key.equals("sortedids", true))) return@forEach
+            scan(db, child, path + "." + key, categoryFromKey(key) ?: inherited, depth + 1, out)
+        }
         db.arrayChildren(nodeId).forEachIndexed { index, child -> scan(db, child, path + "[" + index + "]", inherited, depth + 1, out) }
     }
 
@@ -122,12 +125,23 @@ class InventoryStore {
         val stackNode = db.objectNodeId(nodeId, "stackid")
         val stacks = stackNode?.let { db.arrayChildren(it).mapNotNull { child -> asUInt(db.valueAtNode(child)) } } ?: emptyList()
         val resolved = inherited ?: categoryFromFilterFlag(num("filterflag")) ?: categoryFromItem(db, path)
+        var cardWeight: Double? = null
+        var cardPrice: Double? = null
+        var cardDetail: String? = null
+        for (row in children(db, db.objectNodeId(nodeId, "itemcardinfolist"))) {
+            val label = (row.get("text") as? PipboyValue.StringValue)?.value ?: continue
+            when (label.lowercase()) {
+                "\$wt" -> cardWeight = row.num("value")
+                "\$val" -> cardPrice = row.num("value")
+                else -> if (row.flag("showasdescription")) cardDetail = label
+            }
+        }
         return InventoryItem(
             id = "$nodeId-${handle ?: form}-$resolved",
             name = name,
             count = (num("count") ?: num("quantity") ?: 1.0).toInt(),
-            weight = num("weight") ?: 0.0,
-            value = (num("value") ?: 0.0).toInt(),
+            weight = num("weight") ?: cardWeight ?: 0.0,
+            value = (num("value") ?: cardPrice ?: 0.0).toInt(),
             favoriteSlot = favorite,
             equipped = equipped,
             legendary = db.objectValue(nodeId, "islegendary") == PipboyValue.Bool(true) || (num("islegendary") ?: 0.0) != 0.0,
@@ -135,7 +149,7 @@ class InventoryStore {
             armor = num("armorrating") ?: num("damageresistance"),
             radiationResistance = num("radiationresistance"),
             energyResistance = num("energyresistance"),
-            description = str("description"),
+            description = str("description") ?: cardDetail,
             formId = form, handleId = handle, stackIds = stacks, category = resolved
         )
     }
@@ -155,7 +169,7 @@ class InventoryStore {
         2 -> InventoryCategory.WEAPONS
         4 -> InventoryCategory.APPAREL
         8 -> InventoryCategory.AID
-        512, 640 -> InventoryCategory.MISC
+        512, 640, 8704 -> InventoryCategory.MISC
         1024 -> InventoryCategory.JUNK
         2048 -> InventoryCategory.MODS
         4096 -> InventoryCategory.AMMO

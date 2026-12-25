@@ -22,16 +22,27 @@ fun mapPoint(p: MapProfile, x: Double, y: Double, width: Int, height: Int): Pair
     return (p.left + u * (p.right - p.left)) / width to (p.top + v * (p.bottom - p.top)) / height
 }
 
-/** Invert the two local axes. Interior maps can be rotated or mirrored. */
-internal fun localPoint(map: PipboyLocalMapUpdate, x: Double, y: Double): Pair<Double, Double>? {
-    val (ox, oy) = map.northWest
-    val ex = map.northEast.first.toDouble() - ox
-    val ey = map.northEast.second.toDouble() - oy
-    val sx = map.southWest.first.toDouble() - ox
-    val sy = map.southWest.second.toDouble() - oy
-    val determinant = ex * sy - ey * sx
-    if (kotlin.math.abs(determinant) <= 1e-6) return null
-    val u = ((x - ox) * sy - (y - oy) * sx) / determinant
-    val v = (ex * (y - oy) - ey * (x - ox)) / determinant
-    return if (u in 0.0..1.0 && v in 0.0..1.0) u to v else null
+/** Invert the two axes for both a tile and the game's rotating local grid. */
+internal data class LocalFrame(
+    val nw: Pair<Double, Double>, val ne: Pair<Double, Double>, val sw: Pair<Double, Double>
+) {
+    private val ex = ne.first - nw.first
+    private val ey = ne.second - nw.second
+    private val sx = sw.first - nw.first
+    private val sy = sw.second - nw.second
+    val aspect get() = (kotlin.math.hypot(ex, ey) / kotlin.math.hypot(sx, sy)).toFloat()
+    fun project(x: Double, y: Double): Pair<Double, Double>? {
+        val determinant = ex * sy - ey * sx
+        if (!determinant.isFinite() || kotlin.math.abs(determinant) <= 1e-6) return null
+        val u = ((x - nw.first) * sy - (y - nw.second) * sx) / determinant
+        val v = (ex * (y - nw.second) - ey * (x - nw.first)) / determinant
+        return if (u in 0.0..1.0 && v in 0.0..1.0) u to v else null
+    }
 }
+
+internal fun PipboyLocalMapUpdate.frame(): LocalFrame {
+    fun point(p: Pair<Float, Float>) = p.first.toDouble() to p.second.toDouble()
+    return LocalFrame(point(northWest), point(northEast), point(southWest))
+}
+
+internal fun localPoint(map: PipboyLocalMapUpdate, x: Double, y: Double) = map.frame().project(x, y)

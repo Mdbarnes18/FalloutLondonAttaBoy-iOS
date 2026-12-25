@@ -15,6 +15,8 @@ final class PipboyDatabase {
     private(set) var localMap: PipboyLocalMapUpdate?
     private var eventPaths = [UInt32: String]()
 
+    func clearLocalMap() { localMap = nil }
+
     func reset() {
         eventPaths.removeAll()
         nodes.removeAll()

@@ -24,8 +24,6 @@ internal interface Device {
 }
 
 internal data class Texture(val image: ImageBitmap, val width: Int, val height: Int)
-internal data class Location(val id: Long, val name: String, val x: Double, val y: Double,
-                             val discovered: Boolean, val cleared: Boolean)
 internal data class Station(val id: Long, val name: String, val frequency: String, val active: Boolean, val inRange: Boolean)
 internal data class QuestRow(val id: Long, val title: String, val detail: String, val state: String,
                              val goals: List<String>, val args: List<Long>?)
@@ -39,7 +37,7 @@ internal fun PipboyValue?.number(): Double? = when (this) {
     else -> null
 }
 
-private class RowData(val db: PipboyDatabase, val id: Long) {
+internal class RowData(val db: PipboyDatabase, val id: Long) {
     fun get(key: String) = db.objectValue(id, key)
     fun text(key: String) = get(key)?.displayText()
     fun num(key: String) = get(key).number()
@@ -50,7 +48,7 @@ private class RowData(val db: PipboyDatabase, val id: Long) {
     fun rows(key: String) = children(db, db.objectNodeId(id, key))
 }
 
-private fun children(db: PipboyDatabase, id: Long?): List<RowData> {
+internal fun children(db: PipboyDatabase, id: Long?): List<RowData> {
     if (id == null) return emptyList()
     return (db.arrayChildren(id) + db.objectChildrenAtNode(id).values).distinct().map { RowData(db, it) }
 }
@@ -58,7 +56,7 @@ private fun children(db: PipboyDatabase, id: Long?): List<RowData> {
 internal data class GameData(
     val player: PlayerState = PlayerState(), val items: List<InventoryItem> = emptyList(),
     val stations: List<Station> = emptyList(), val quests: List<QuestRow> = emptyList(),
-    val locations: List<Location> = emptyList(), val position: Pair<Double, Double>? = null,
+    val map: MapReadings = MapReadings(),
     val local: PipboyLocalMapUpdate? = null, val perks: List<String> = emptyList(),
     val version: Long? = null, val stim: Command? = null, val rad: Command? = null,
     val nodes: Int = 0, val roots: List<String> = emptyList(), val caps: Int? = null
@@ -107,15 +105,8 @@ internal data class GameData(
                 Station(r.id, r.text("text") ?: r.text("name") ?: "Station ${r.id}",
                     r.num("frequency")?.fmt() ?: r.text("frequency") ?: "—", r.flag("active"), r.flag("inrange"))
             }
-            val places = rows("map.world.locations").mapNotNull { r ->
-                if (!r.flag("visible") && !r.flag("discovered")) return@mapNotNull null
-                Location(r.id, r.text("name") ?: "Location ${r.id}", r.num("x") ?: return@mapNotNull null,
-                    r.num("y") ?: return@mapNotNull null, r.flag("discovered"), r.flag("clearedstatus"))
-            }
-            val x = num("map.world.player.x")
-            val y = num("map.world.player.y")
             return GameData(PlayerState.from(db, PlayerState()).copy(activeEffects = effects), inventory.items.toList(),
-                stations, quests, places, if (x != null && y != null) x to y else null, db.localMap, perks,
+                stations, quests, MapReadings.read(db), db.localMap, perks,
                 version, medicine("stimpak"), medicine("radaway"), db.nodes.size, db.objectChildren().keys.sorted(),
                 num("playerinfo.caps")?.toInt())
         }

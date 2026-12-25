@@ -94,7 +94,7 @@ struct StatusView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
-                ScreenHeader(title: "STAT", subtitle: "PLAYER STATUS")
+                ScreenHeader(title: "STAT", subtitle: state.map.name.isEmpty ? "PLAYER STATUS" : "PLAYER STATUS  /  " + state.map.name)
                 if !state.hasData {
                     TwinPanels {
                         GameLinkPanel()

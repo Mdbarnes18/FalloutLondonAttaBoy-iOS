@@ -1,6 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 mkdir -p screens
+wait_for_screen() {
+  local path="$RUNNER_TEMP/$1.xml"
+  for attempt in {1..12}; do
+    if adb shell uiautomator dump /sdcard/window.xml &&
+        adb exec-out cat /sdcard/window.xml > "$path" &&
+        grep -Fq "$2" "$path"; then
+      return 0
+    fi
+    sleep 1
+  done
+  adb exec-out screencap -p > "screens/$1-timeout.png"
+  adb logcat -d -b crash
+  return 1
+}
 # Both product flavors run on an isolated emulator with synthetic data.
 for flavor in mobile tv; do
   id=com.falloutlondon.companion
@@ -15,25 +29,16 @@ for flavor in mobile tv; do
   adb shell settings put system user_rotation "$rotation"
   adb install -r "Apps/Android/app/build/outputs/apk/$flavor/debug/app-$flavor-debug.apk"
   adb shell am start -W -n "$id/com.falloutlondon.companion.MainActivity" --ez offlineDemo true
-  sleep 6
-  adb shell uiautomator dump /sdcard/window.xml
-  adb exec-out cat /sdcard/window.xml > "$RUNNER_TEMP/$flavor.xml"
-  grep -Fq 'VITAL SIGNS' "$RUNNER_TEMP/$flavor.xml" || { adb logcat -d -b crash; exit 1; }
+  wait_for_screen "$flavor" "Riley"
   adb exec-out screencap -p > "screens/android-$flavor.png"
   if [ "$flavor" = tv ]; then
     adb shell input keyevent KEYCODE_DPAD_RIGHT
     sleep 1
     adb shell input keyevent KEYCODE_DPAD_CENTER
-    sleep 3
-    adb shell uiautomator dump /sdcard/window.xml
-    adb exec-out cat /sdcard/window.xml > "$RUNNER_TEMP/tv-map.xml"
+    wait_for_screen tv-map "REQUEST LOCAL"
     adb exec-out screencap -p > screens/android-tv-map.png
-    grep -Fq 'REQUEST LOCAL' "$RUNNER_TEMP/tv-map.xml" || { cat "$RUNNER_TEMP/tv-map.xml"; exit 1; }
     adb shell input keyevent KEYCODE_BACK
-    sleep 2
-    adb shell uiautomator dump /sdcard/window.xml
-    adb exec-out cat /sdcard/window.xml > "$RUNNER_TEMP/tv-back.xml"
-    grep -Fq 'VITAL SIGNS' "$RUNNER_TEMP/tv-back.xml"
+    wait_for_screen tv-back "VITAL SIGNS"
   fi
   adb shell am force-stop "$id"
 done

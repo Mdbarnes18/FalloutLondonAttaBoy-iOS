@@ -27,6 +27,13 @@ for size in 1060x765 390x790; do
     sleep 1
     kill -0 "$pid"
     import -window "$window" "$screens/$size-${names[$i]}.png"
+    if [ "${names[$i]}" = map ]; then
+      xdotool mousemove --window "$window" 120 195 click 1
+      sleep 1
+      import -window "$window" "$screens/local-$size.png"
+      xdotool mousemove --window "$window" 48 195 click 1
+      sleep 1
+    fi
   done
   xdotool mousemove --window "$window" $((width-55)) 27 click 1
   sleep 1

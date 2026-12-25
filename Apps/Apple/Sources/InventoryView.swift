@@ -26,7 +26,7 @@ struct InventoryView: View {
             LazyVStack(alignment: .leading, spacing: 10) {
                 let shown = rows
                 ScreenHeader(title: "ITEMS", subtitle: String(format: "WEIGHT %.1f/%.1f  ·  %d ITEMS", state.carriedWeight, state.maxWeight, shown.count))
-                let equipped = state.liveInventory.filter { $0.equipped && $0.category == .weapons }
+                let equipped = state.liveInventory.filter { $0.equipped }
                 if !equipped.isEmpty { Text("EQUIPPED  " + equipped.map(\.name).joined(separator: ", ")) }
                 Field(title: "SEARCH ITEMS", text: $query)
                 FilterBar(choices: ItemCategory.allCases.map(\.rawValue) + ["EQUIPPED", "FAVORITES", "LEGENDARY", "DOCTOR'S BAG"],

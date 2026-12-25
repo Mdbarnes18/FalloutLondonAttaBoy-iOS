@@ -51,17 +51,6 @@ struct LiveRadioStation: Identifiable {
     let inRange: Bool
 }
 
-struct LiveMapLocation: Identifiable {
-    let id: UInt32
-    let name: String
-    let x: Double
-    let y: Double
-    let discovered: Bool
-    let visible: Bool
-    let cleared: Bool
-    let markerType: Int
-}
-
 struct LivePerk: Identifiable {
     let id: Int
     let name: String
@@ -141,13 +130,13 @@ final class CompanionState: ObservableObject {
     @Published var liveInventory: [LiveGameItem] = []
     @Published var liveQuests: [LiveGameQuest] = []
     @Published var liveRadioStations: [LiveRadioStation] = []
-    @Published var liveMapLocations: [LiveMapLocation] = []
+    @Published private(set) var map = MapReadings()
     @Published var livePerks: [LivePerk] = []
     @Published var databaseEntries: [LiveDatabaseEntry] = []
     @Published var dataUpdateLoggerEnabled = UserDefaults.standard.bool(forKey: "dataUpdateLoggerEnabled")
     @Published var dataUpdateLog: [String] = []
-    @Published var localMap: PipboyLocalMapUpdate?
-    @Published var playerPosition: (x: Double, y: Double, rotation: Double)?
+    @Published private(set) var localMap: PipboyLocalMapUpdate? { didSet { tileRevision &+= 1 } }
+    private(set) var tileRevision = 0
     @Published private(set) var isLiveData = false
     @Published private(set) var selectedMapProfileID = "default"
 
@@ -194,6 +183,9 @@ final class CompanionState: ObservableObject {
     func startIfNeeded() {
         guard !started, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         started = true
+        #if DEBUG
+        if demoModeEnabled && UserDefaults.standard.bool(forKey: "previewMap") { selectedTab = .map }
+        #endif
         if demoModeEnabled { loadOffline() } else { discoverGame() }
     }
 
@@ -215,11 +207,10 @@ final class CompanionState: ObservableObject {
         liveInventory = []
         liveQuests = []
         liveRadioStations = []
-        liveMapLocations = []
+        map = MapReadings()
         livePerks = []
         databaseEntries = []
         localMap = nil
-        playerPosition = nil
         serverVersion = ""
         serverLanguage = ""
         lastActionStatus = nil
@@ -253,16 +244,20 @@ final class CompanionState: ObservableObject {
                 .flatMap { Data(base64Encoded: $0, options: .ignoreUnknownCharacters) }
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.intent == id, self.demoModeEnabled else { return }
-                if let saved, self.database.restoreSnapshot(saved), !self.database.objectChildren().isEmpty {
-                    self.cached = true
-                } else if let sample {
-                    self.database.reset()
-                    _ = self.database.apply(PipboyPacketDecoder.decode(type: 3, payload: sample), includeEvents: false)
-                }
-                self.localMap = self.database.localMap
-                self.refreshLiveData()
+                self.restoreOffline(saved: saved, sample: sample)
             }
         }
+    }
+
+    func restoreOffline(saved: Data?, sample: Data?) {
+        if let saved, database.restoreSnapshot(saved), !database.objectChildren().isEmpty {
+            cached = true
+        } else if let sample {
+            database.reset()
+            _ = database.apply(PipboyPacketDecoder.decode(type: 3, payload: sample), includeEvents: false)
+        }
+        localMap = database.localMap
+        refreshLiveData()
     }
 
     func removeSnapshot() {
@@ -316,11 +311,6 @@ final class CompanionState: ObservableObject {
         RadioStation.all.first(where: { $0.id == selectedStationID }) ?? RadioStation.all[0]
     }
     var completedQuestCount: Int { completedQuestIDs.count }
-    var hasPlayerPosition: Bool {
-        if case .some = playerPosition { return true }
-        return false
-    }
-
     var connectionLabel: String {
         if demoModeEnabled { return "OFFLINE · READ ONLY" }
         return switch connectionState {
@@ -434,7 +424,7 @@ final class CompanionState: ObservableObject {
         click()
     }
     func fastTravel(to location: LiveMapLocation) {
-        guard location.discovered, liveMapLocations.contains(where: { $0.id == location.id && $0.discovered }), requireLiveConnection("FAST TRAVEL") else { return }
+        guard location.discovered, map.worldPins.contains(where: { $0.id == location.id && $0.discovered }), requireLiveConnection("FAST TRAVEL") else { return }
         connectionService.sendRPC(id: intent, type: 9, args: [Int(location.id)])
         lastActionStatus = "FAST TRAVEL REQUEST SENT · WAITING FOR GAME RESPONSE"
         click()
@@ -595,14 +585,15 @@ final class CompanionState: ObservableObject {
         ]
         limbConditions = Dictionary(uniqueKeysWithValues: limbValues.filter { $0.value >= 0 })
         activeEffects = parseActiveEffects()
-        playerPosition = {
-            guard let x = number("map.world.player.x"), let y = number("map.world.player.y") else { return nil }
-            return (x, y, number("map.world.player.rotation") ?? 0)
-        }()
+        let nextMap = MapReadings(database)
+        if !map.cell.isEmpty && map.cell != nextMap.cell {
+            localMap = nil
+            database.clearLocalMap()
+        }
+        map = nextMap
         liveInventory = parseInventory()
         liveQuests = parseQuests()
         liveRadioStations = parseRadioStations()
-        liveMapLocations = parseMapLocations()
         livePerks = parsePerks()
         isLiveData = !demoModeEnabled && connectionState == .connected
         if selectedTab == .data && Date().timeIntervalSince(lastBrowserRefresh) > 0.8 { refreshBrowser() }
@@ -649,6 +640,8 @@ final class CompanionState: ObservableObject {
             return
         }
         for (key, childID) in database.objectChildren(atNode: nodeID) {
+            // Material totals and the sort index describe the same stacks.
+            if depth == 0 && ["invcomponents", "sortedids"].contains(key.lowercased()) { continue }
             walkInventory(nodeID: childID, path: "\(path).\(key)", inherited: categoryFor(key) ?? inherited, depth: depth + 1, into: &result)
         }
         for (index, childID) in (database.arrayChildren(at: nodeID) ?? []).enumerated() {
@@ -674,10 +667,27 @@ final class CompanionState: ObservableObject {
         let stackNode = database.nodeID(at: "\(path).stackid")
         let stacks = (stackNode.flatMap { database.arrayChildren(at: $0) } ?? []).compactMap { uint32(database.value(atNode: $0)) }
         let id = "\(nodeID)-\(handle ?? form ?? nodeID)-\(category.rawValue)"
+        var cardWeight: Double?
+        var cardPrice: Double?
+        var cardDetail: String?
+        if let cards = database.objectNodeID(atNode: nodeID, key: "itemcardinfolist") {
+            for row in database.arrayChildren(at: cards) ?? [] {
+                guard case .string(let label) = database.objectValue(atNode: row, key: "text") else { continue }
+                let amount = scalar(database.objectValue(atNode: row, key: "value"))
+                switch label.lowercased() {
+                case "$wt": cardWeight = amount
+                case "$val": cardPrice = amount
+                default:
+                    if case .bool(true) = database.objectValue(atNode: row, key: "showasdescription") {
+                        cardDetail = label
+                    }
+                }
+            }
+        }
         return LiveGameItem(
             id: id, name: name, category: category, count: count,
-            weight: number("\(path).weight") ?? 0,
-            value: integer("\(path).value", fallback: 0),
+            weight: number("\(path).weight") ?? cardWeight ?? 0,
+            value: integer("\(path).value", fallback: Int(cardPrice ?? 0)),
             handleID: handle, formID: form, stackIDs: stacks,
             favoriteSlot: favorite, equipped: equipped,
             legendary: bool("\(path).islegendary") ?? false,
@@ -685,7 +695,7 @@ final class CompanionState: ObservableObject {
             armor: number("\(path).armorrating"),
             radiationResistance: number("\(path).radiationresistance"),
             energyResistance: number("\(path).energyresistance"),
-            detail: string("\(path).description")
+            detail: string("\(path).description") ?? cardDetail
         )
     }
 
@@ -708,7 +718,7 @@ final class CompanionState: ObservableObject {
         case 2: return .weapons
         case 4: return .apparel
         case 8: return .aid
-        case 512, 640: return .misc
+        case 512, 640, 8704: return .misc
         case 1024: return .junk
         case 2048: return .mods
         case 4096: return .ammo
@@ -819,24 +829,6 @@ final class CompanionState: ObservableObject {
         }
     }
 
-    private func parseMapLocations() -> [LiveMapLocation] {
-        guard let root = database.nodeID(at: "map.world.locations") else { return [] }
-        let children = database.arrayChildren(at: root) ?? []
-        return children.enumerated().compactMap { index, nodeID in
-            let path = "map.world.locations[\(index)]"
-            guard let x = number("\(path).x"), let y = number("\(path).y") else { return nil }
-            return LiveMapLocation(
-                id: nodeID,
-                name: string("\(path).name") ?? "LOCATION \(index + 1)",
-                x: x, y: y,
-                discovered: bool("\(path).discovered") ?? false,
-                visible: bool("\(path).visible") ?? false,
-                cleared: bool("\(path).clearedstatus") ?? false,
-                markerType: integer("\(path).type", fallback: -1)
-            )
-        }
-    }
-
     private func describe(_ value: PipboyValue) -> String {
         switch value {
         case .null: "null"
@@ -854,8 +846,9 @@ final class CompanionState: ObservableObject {
         if case .string(let value) = database.value(at: path) { return value }
         return nil
     }
-    private func number(_ path: String) -> Double? {
-        switch database.value(at: path) {
+    private func number(_ path: String) -> Double? { scalar(database.value(at: path)) }
+    private func scalar(_ value: PipboyValue?) -> Double? {
+        switch value {
         case .float32(let v) where v.isFinite && abs(v) < 1e12: Double(v)
         case .int32(let v): Double(v)
         case .uint32(let v): Double(v)

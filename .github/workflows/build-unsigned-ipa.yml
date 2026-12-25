@@ -42,7 +42,17 @@ jobs:
         with:
           xcode-version: latest-stable
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl --fail --location --silent --show-error --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o xcodegen.zip
+          echo '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xcodegen.zip' | shasum -a 256 --check
+          ditto -x -k xcodegen.zip generator
+          binary="$(find "$RUNNER_TEMP/generator" -type f -name xcodegen | head -n 1)"
+          test -n "$binary"
+          chmod +x "$binary"
+          "$binary" version
+          dirname "$binary" >> "$GITHUB_PATH"
       - name: Generate Xcode project
         run: |
           python3 scripts/prepare_apple.py
@@ -71,11 +81,15 @@ jobs:
           sleep 6
           xcrun simctl io "$IOS_SIMULATOR" screenshot ios-demo.png
           kill -0 "${STARTED##* }"
-      - name: Save iOS demo screenshot
+          STARTED=$(xcrun simctl launch --terminate-running-process "$IOS_SIMULATOR" com.coagulantchip.attaboy -gameWorld FALLOUT_LONDON -demoMode_FALLOUT_LONDON YES -previewMap YES)
+          sleep 8
+          xcrun simctl io "$IOS_SIMULATOR" screenshot ios-map.png
+          kill -0 "${STARTED##* }"
+      - name: Save iOS demo screenshots
         uses: actions/upload-artifact@v4
         with:
           name: Fallout-Companion-iOS-screen
-          path: ios-demo.png
+          path: ios-*.png
       - name: Build unsigned iOS app
         run: |
           xcodebuild \
@@ -120,17 +134,11 @@ jobs:
           test -x "$APP_PATH/$EXECUTABLE"
           for cue in button_confirm menu_navigate; do test -s "$APP_PATH/$cue.wav"; done
           for sample in LONDON COMMONWEALTH; do test -s "$APP_PATH/$sample.txt"; done
-          mkdir -p "$RUNNER_TEMP/ipa/Payload"
-          ditto "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/FalloutCompanion.app"
-          cd "$RUNNER_TEMP/ipa"
-          ditto -c -k --sequesterRsrc --keepParent Payload "$GITHUB_WORKSPACE/Fallout-Companion-unsigned.ipa"
-          test -s "$GITHUB_WORKSPACE/Fallout-Companion-unsigned.ipa"
-          unzip -Z1 "$GITHUB_WORKSPACE/Fallout-Companion-unsigned.ipa" > "$RUNNER_TEMP/ipa-files.txt"
-          grep -Fx 'Payload/FalloutCompanion.app/Info.plist' "$RUNNER_TEMP/ipa-files.txt"
+          python3 scripts/package_ipa.py "$APP_PATH" "$GITHUB_WORKSPACE/FalloutCompanion.ipa"
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
           name: Fallout-Companion-ipa
-          path: Fallout-Companion-unsigned.ipa
+          path: FalloutCompanion.ipa
           if-no-files-found: error
           retention-days: 30

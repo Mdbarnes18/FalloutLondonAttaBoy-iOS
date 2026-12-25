@@ -26,7 +26,7 @@ private fun Meter(title: String, value: Double, max: Double, critical: Boolean =
 internal fun Status(s: Session) {
     val g = s.game
     val p = g.player
-    Page("STAT", "PLAYER STATUS") {
+    Page("STAT", if (g.map.name.isBlank()) "PLAYER STATUS" else "PLAYER STATUS  /  " + g.map.name) {
         if (!s.canRead) {
             PairLayout({ Connection(s) }, {
                 Block("STANDBY") {
@@ -103,7 +103,7 @@ internal fun Items(s: Session) {
     }
     Rows("ITEMS", {
         Print("WEIGHT ${g.player.carryWeight.fmt()}/${g.player.maxWeight.fmt()}  ·  ${filtered.size} ITEMS", Muted)
-        val equipment = g.items.filter { it.equipped && it.category == InventoryCategory.WEAPONS }
+        val equipment = g.items.filter { it.equipped }
         if (equipment.isNotEmpty()) Print("EQUIPPED  " + equipment.joinToString { it.name })
         Field("SEARCH ITEMS", query) { query = it }
         Strip {
