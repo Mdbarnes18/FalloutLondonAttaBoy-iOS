@@ -10,7 +10,7 @@ internal data class MapReadings(
     val name: String = "", val cell: String = "",
     val worldPlayer: MapPlayer? = null, val localPlayer: MapPlayer? = null,
     val worldPins: List<Location> = emptyList(), val localPins: List<Location> = emptyList(),
-    val grid: LocalFrame? = null
+    val grid: LocalFrame? = null, val revision: Long = 0, val phase: MapPhase = MapPhase.READY
 ) {
     /** A stale interior tile cannot locate a player who has moved to a different grid. */
     fun usableTile(tile: PipboyLocalMapUpdate?): PipboyLocalMapUpdate? {
@@ -21,7 +21,7 @@ internal data class MapReadings(
 
     companion object {
         fun read(db: PipboyDatabase): MapReadings {
-            fun text(path: String) = (db.value(path) as? PipboyValue.StringValue)?.value?.trim().orEmpty()
+            if (db.objectChildren().isEmpty()) return MapReadings()
             fun num(path: String) = db.value(path).number()?.takeIf { kotlin.math.abs(it) < 1e12 }
             fun player(layer: String): MapPlayer? {
                 val base = "map.$layer.player."
@@ -58,8 +58,8 @@ internal data class MapReadings(
                 val places = if (local) pins(prefix+"doors", PinKind.DOOR) else pins(prefix+"locations", PinKind.DISCOVERED)
                 return (places + pins(prefix+"quests", PinKind.OBJECTIVE) + pins(prefix+"custom", PinKind.CUSTOM)).distinctBy { it.id }
             }
-            return MapReadings(text("playerinfo.playername"), text("map.currcell"), player("world"), player("local"),
-                layer(false), layer(true), frame())
+            return MapReadings(db.mapContext.character, db.mapContext.cell, player("world"), player("local"),
+                layer(false), layer(true), frame(), db.mapRevision, db.mapContext.phase)
         }
     }
 }

@@ -15,12 +15,23 @@ final class PipboyDatabase {
     private(set) var localMap: PipboyLocalMapUpdate?
     private var eventPaths = [UInt32: String]()
 
-    func clearLocalMap() { localMap = nil }
+    private(set) var mapContext = MapContext()
+    private(set) var mapRevision = 0
+
+    private func checkMapContext() {
+        let next = MapContext(self)
+        guard next != mapContext else { return }
+        mapContext = next
+        mapRevision &+= 1
+        localMap = nil
+    }
 
     func reset() {
         eventPaths.removeAll()
         nodes.removeAll()
         rootID = 0
+        mapContext = MapContext()
+        mapRevision &+= 1
         localMap = nil
     }
 
@@ -41,6 +52,7 @@ final class PipboyDatabase {
             n.objectChildren = saved.objectChildren
             n.arrayChildren = saved.arrayChildren
         }
+        checkMapContext()
         localMap = snapshot.localMap?.value
         return nodes[0] != nil
     }
@@ -108,6 +120,8 @@ final class PipboyDatabase {
     }
 
     func apply(_ update: PipboyUpdate, includeEvents: Bool = true) -> [String] {
+        defer { if case .data = update { checkMapContext() } }
+        if case .localMap = update, mapContext.phase != .ready { return [] }
         guard includeEvents else {
             switch update {
             case .data(let data):

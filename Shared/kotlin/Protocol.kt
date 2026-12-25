@@ -136,6 +136,19 @@ class PipboyDatabase {
     var localMap: PipboyLocalMapUpdate? = null
         private set
 
+    internal var mapContext = MapContext()
+        private set
+    @Volatile internal var mapRevision = 0L
+        private set
+
+    private fun checkMapContext() {
+        val next = MapContext.read(this)
+        if (next == mapContext) return
+        mapContext = next
+        mapRevision++
+        localMap = null
+    }
+
     var loggingEnabled: Boolean = false
     val updateLog = mutableStateListOf<String>()
 
@@ -200,11 +213,12 @@ class PipboyDatabase {
         appendLog("Reset game database.")
         nodes.clear()
         nodes[0L] = Node(0L)
+        mapContext = MapContext()
+        mapRevision++
         localMap = null
     }
 
     fun apply(update: PipboyUpdate) {
-        val previousCell = if (localMap != null && update is PipboyUpdate.Data) value("map.currcell") else null
         when (update) {
             is PipboyUpdate.Data -> if (!loggingEnabled) update.records.forEach(::apply) else {
                 val batch = mutableListOf<String>()
@@ -219,6 +233,7 @@ class PipboyDatabase {
                 }
             }
             is PipboyUpdate.LocalMap -> {
+                if (mapContext.phase != MapPhase.READY) return
                 localMap = update.map
                 appendLog("Updated Local Map: ${update.map.width}x${update.map.height}")
             }
@@ -227,7 +242,7 @@ class PipboyDatabase {
             is PipboyUpdate.Refused -> appendLog("Connection refused by game.")
             is PipboyUpdate.Unknown -> appendLog("Unknown packet type ${update.type} (${update.payload.size} bytes)")
         }
-        if (previousCell != null && previousCell != value("map.currcell")) localMap = null
+        if (update is PipboyUpdate.Data) checkMapContext()
     }
 
     private fun node(id: Long) = nodes.getOrPut(id) { Node(id) }
@@ -329,6 +344,7 @@ class PipboyDatabase {
             val ids = o.optJSONArray("arrayChildren")
             if (ids != null) n.arrayChildren = List(ids.length()) { ids.getLong(it) }
         }
+        checkMapContext()
         root.optJSONObject("localMap")?.let { m ->
             localMap = PipboyLocalMapUpdate(
                 m.getInt("width"), m.getInt("height"),

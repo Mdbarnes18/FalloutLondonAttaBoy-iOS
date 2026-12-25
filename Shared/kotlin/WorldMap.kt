@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -32,8 +33,19 @@ internal fun WorldMap(s: Session) {
     var profile by remember { mutableStateOf(profiles.firstOrNull { it.id == s.device.get(profileKey) } ?: profiles.first()) }
     var local by remember { mutableStateOf(false) }
     val map = s.game.map
-    val cellKey = if (local) map.cell else ""
+    val cellKey = map.revision
+    val transition = if (s.live) map.phase.message else null
+    var retry by remember { mutableIntStateOf(0) }
     val snapshot = if (local) map.usableTile(s.game.local) else null
+    val pending = LocalMapRequest.pending(local, s.live, map, snapshot != null, retry)
+    LaunchedEffect(pending) {
+        val request = pending ?: return@LaunchedEffect
+        for (wait in LocalMapRequest.delaysMS) {
+            delay(wait)
+            if (!local || !s.live || s.game.map.usableTile(s.game.local) != null) break
+            s.requestLocalMap(request.revision)
+        }
+    }
     val axes = snapshot?.frame() ?: map.grid
     val places = if (local) map.localPins else map.worldPins
     val player = if (local) map.localPlayer else map.worldPlayer
@@ -72,12 +84,17 @@ internal fun WorldMap(s: Session) {
     Page("MAP", s.world + "  /  " + label) {
         Strip {
             Action("WORLD", selected = !local) { local = false }
-            Action("LOCAL", selected = local) {
+            Action("LOCAL", selected = local) { local = true }
+            Action("REQUEST LOCAL", s.live && transition == null) {
                 local = true
-                if (s.live && s.game.local == null) s.send(Command(13, emptyList()))
+                reset()
+                if (snapshot == null) retry++ else s.requestLocalMap(cellKey, manualRequest = true)
             }
-            Action("REQUEST LOCAL", s.live) { local = true; reset(); s.send(Command(13, emptyList())) }
             Action("CHANGE WORLD") { s.settings = true }
+        }
+        if (transition != null) {
+            Print(transition, Amber)
+            return@Page
         }
         if (profiles.size > 1 && !local) Strip {
             profiles.forEach { p -> Action(p.label, selected = p == profile) {
@@ -164,14 +181,14 @@ internal fun WorldMap(s: Session) {
                         player?.let { s.send(Command(6, listOf(it.x, it.y, true))) }
                     }
                     Action("CLEAR PIN", s.live) { s.send(Command(7, emptyList())) }
-                } else if (snapshot == null && axes != null) Print("Live coordinates on a grid. Request Local loads the game image.", Muted)
+                } else if (snapshot == null && axes != null) Print(if (s.live) "The grid shows your position while the game supplies a map. Request Local retries." else "Offline coordinates on a grid.", Muted)
             }
             Block("LOCATIONS · ${places.size}") {
                 Field("SEARCH LOCATIONS", query) { query = it }
                 if (!local && places.none { it.discovered }) Print("No discovered locations reported yet.", Muted)
                 if (local && places.isEmpty()) Print("No visible doors or objectives.", Muted)
                 if (current != null) key(local, cellKey, current.id) {
-                    val scope = if (local) "local_${cellKey}_" else ""
+                    val scope = if (local) "local_${map.cell}_" else ""
                     val noteKey = "note_${s.world}_$scope${current.name.hashCode()}"
                     var note by remember { mutableStateOf(s.device.get(noteKey).orEmpty()) }
                     Print(current.name, Amber, 15, true)

@@ -137,6 +137,7 @@ final class CompanionState: ObservableObject {
     @Published var dataUpdateLog: [String] = []
     @Published private(set) var localMap: PipboyLocalMapUpdate? { didSet { tileRevision &+= 1 } }
     private(set) var tileRevision = 0
+    private var requestedMapRevision: Int?
     @Published private(set) var isLiveData = false
     @Published private(set) var selectedMapProfileID = "default"
 
@@ -211,6 +212,7 @@ final class CompanionState: ObservableObject {
         livePerks = []
         databaseEntries = []
         localMap = nil
+        requestedMapRevision = nil
         serverVersion = ""
         serverLanguage = ""
         lastActionStatus = nil
@@ -411,11 +413,16 @@ final class CompanionState: ObservableObject {
         lastActionStatus = "QUEST MARKER REQUEST SENT"
         click()
     }
-    func requestLocalMapSnapshot() {
-        guard requireLiveConnection("LOCAL MAP REQUEST") else { return }
+    func requestLocalMapSnapshot(revision: Int, manual: Bool = false) {
+        guard isLiveData, !demoModeEnabled, connectionState == .connected,
+              selectedTab == .map, !showingSettings, revision == database.mapRevision,
+              database.mapContext.phase == .ready else { return }
+        requestedMapRevision = revision
         connectionService.sendRPC(id: intent, type: 13, args: [])
-        lastActionStatus = "LOCAL MAP REQUEST SENT"
-        click()
+        if manual {
+            lastActionStatus = "LOCAL MAP REQUEST SENT"
+            click()
+        }
     }
     func setCustomMapMarker(x: Double, y: Double) {
         guard requireLiveConnection("MAP MARKER") else { return }
@@ -534,7 +541,15 @@ final class CompanionState: ObservableObject {
             break
         }
 
+        // Type 4 has no request ID. Ignore replies from a previous area until
+        // a request has actually been sent for the current one.
+        if case .localMap = update, requestedMapRevision != database.mapRevision { return }
+        let previousRevision = database.mapRevision
         let events = database.apply(update, includeEvents: dataUpdateLoggerEnabled)
+        if previousRevision != database.mapRevision {
+            requestedMapRevision = nil
+            if localMap != nil { localMap = nil }
+        }
         if dataUpdateLoggerEnabled {
             appendLogBatch(events)
         }
@@ -586,9 +601,10 @@ final class CompanionState: ObservableObject {
         limbConditions = Dictionary(uniqueKeysWithValues: limbValues.filter { $0.value >= 0 })
         activeEffects = parseActiveEffects()
         let nextMap = MapReadings(database)
-        if !map.cell.isEmpty && map.cell != nextMap.cell {
-            localMap = nil
-            database.clearLocalMap()
+        if nextMap.revision != map.revision {
+            lastSaved = .distantPast
+            lastBrowserRefresh = .distantPast
+            if nextMap.phase == .dead { usedThisEpisode = false }
         }
         map = nextMap
         liveInventory = parseInventory()
@@ -601,6 +617,11 @@ final class CompanionState: ObservableObject {
         if !currentHost.isEmpty && connectionHost != currentHost {
             connectionHost = currentHost
             UserDefaults.standard.set(currentHost, forKey: "host_\(gameWorld.rawValue)")
+        }
+        guard map.phase == .ready else {
+            canStim = false
+            canRad = false
+            return
         }
         canStim = bool("inventory.stimpakobjectidisvalid") == true
         canRad = bool("inventory.radawayobjectidisvalid") == true

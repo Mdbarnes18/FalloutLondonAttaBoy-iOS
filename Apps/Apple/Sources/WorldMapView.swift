@@ -3,6 +3,8 @@ import UIKit
 
 struct WorldMapView: View {
     @EnvironmentObject private var state: CompanionState
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var retry = 0
     @State private var showingTravelConfirm = false
     @State private var selectedID: UInt32?
     @State private var image: UIImage?
@@ -36,6 +38,21 @@ struct WorldMapView: View {
            state.map.grid?.project(p.x, p.y) != nil { return nil }
         return tile
     }
+    private var transition: String? { state.isLiveData ? state.map.phase.message : nil }
+    private var pending: LocalMapRequest? {
+        LocalMapRequest.pending(local: local, live: state.isLiveData && scenePhase == .active,
+                                map: state.map, hasTile: tile != nil, retry: retry)
+    }
+
+    @MainActor private func refreshLocalMap() async {
+        guard let request = pending else { return }
+        for delay in LocalMapRequest.delaysMS {
+            do { try await Task.sleep(nanoseconds: delay * 1_000_000) } catch { return }
+            guard !Task.isCancelled, pending == request else { return }
+            state.requestLocalMapSnapshot(revision: request.revision)
+        }
+    }
+
     private var axes: LocalFrame? { tile.map { LocalFrame($0) } ?? state.map.grid }
     private var texture: UIImage? { local ? (tile == nil ? nil : localImage) : image }
     private var layerTitle: String { local ? (tile == nil ? "LOCAL GRID" : "LOCAL SNAPSHOT") : profile.label }
@@ -53,18 +70,22 @@ struct WorldMapView: View {
             VStack(spacing: 12) {
                 ScreenHeader(title: "MAP", subtitle: state.worldName + "  /  " + layerTitle)
                 controls
-                TwinPanels {
-                    viewport
-                    HStack {
-                        Button("−") { scale = max(1, scale / 1.5) }.disabled(scale <= 1)
-                        Button("RESET") { resetView() }
-                        Button("+") { scale = min(8, scale * 1.5) }.disabled(scale >= 8)
-                        Button("FIND ME") { if let point = playerPoint { center(on: point) } }.disabled(playerPoint == nil)
+                if let transition {
+                    Text(transition).frame(maxWidth: .infinity, minHeight: 140)
+                } else {
+                    TwinPanels {
+                        viewport
+                        HStack {
+                            Button("−") { scale = max(1, scale / 1.5) }.disabled(scale <= 1)
+                            Button("RESET") { resetView() }
+                            Button("+") { scale = min(8, scale * 1.5) }.disabled(scale >= 8)
+                            Button("FIND ME") { if let point = playerPoint { center(on: point) } }.disabled(playerPoint == nil)
+                        }
+                        legend
+                    } second: {
+                        positionPanel
+                        register
                     }
-                    legend
-                } second: {
-                    positionPanel
-                    register
                 }
             }.padding(12)
         }
@@ -74,7 +95,8 @@ struct WorldMapView: View {
         }
         .onChange(of: scale) { _, value in if value <= 1 { resetView() } }
         .onChange(of: local) { _, _ in clearSelection() }
-        .onChange(of: state.map.cell) { _, _ in if local { clearSelection() } }
+        .onChange(of: state.map.revision) { _, _ in clearSelection() }
+        .task(id: pending) { await refreshLocalMap() }
         .onChange(of: query) { _, _ in limit = 20 }
         .onChange(of: selectedID) { _, _ in note = UserDefaults.standard.string(forKey: noteKey) ?? "" }
         .task(id: state.tileRevision) { localImage = state.localMap.flatMap(makeImage) }
@@ -96,11 +118,13 @@ struct WorldMapView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     Button("WORLD") { local = false }.tint(!local ? PipTheme.pale : PipTheme.amber)
-                    Button("LOCAL") {
+                    Button("LOCAL") { local = true }.tint(local ? PipTheme.pale : PipTheme.amber)
+                    Button("REQUEST LOCAL") {
                         local = true
-                        if state.isLiveData && state.localMap == nil { state.requestLocalMapSnapshot() }
-                    }.tint(local ? PipTheme.pale : PipTheme.amber)
-                    Button("REQUEST LOCAL") { state.requestLocalMapSnapshot(); local = true; resetView() }.disabled(!state.isLiveData)
+                        resetView()
+                        if tile == nil { retry &+= 1 }
+                        else { state.requestLocalMapSnapshot(revision: state.map.revision, manual: true) }
+                    }.disabled(!state.isLiveData || transition != nil)
                     Button("CHANGE WORLD") { state.showingSettings = true }
                 }
             }
@@ -133,7 +157,7 @@ struct WorldMapView: View {
                     Button("CLEAR PIN") { state.clearCustomMapMarker() }.disabled(!state.isLiveData)
                 }
             } else if tile == nil && axes != nil {
-                Text("Live coordinates on a grid. Request Local loads the game image.").foregroundStyle(PipTheme.muted)
+                Text(state.isLiveData ? "The grid shows your position while the game supplies a map. Request Local retries." : "Offline coordinates on a grid.").foregroundStyle(PipTheme.muted)
             }
         }
     }
@@ -154,7 +178,14 @@ struct WorldMapView: View {
     }
 
     private func resetView() { pan = .zero; scale = 1; focus = nil }
-    private func clearSelection() { selectedID = nil; query = ""; limit = 20; resetView() }
+    private func clearSelection() {
+        selectedID = nil
+        showingTravelConfirm = false
+        note = ""
+        query = ""
+        limit = 20
+        resetView()
+    }
     private func center(on point: CGPoint) {
         pan = .zero
         focus = point

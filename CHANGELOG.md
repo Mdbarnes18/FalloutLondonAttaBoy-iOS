@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refresh local maps after changing areas or respawning in the same room. Clear stale selections and zoom, wait for loading to finish, and retry a missing snapshot twice.
+
 - Show the live character name on STAT. Draw a player icon with heading on the world and local maps and add Find Me to recenter without sending a game command.
 - Use interior coordinates and the local image axes for indoor maps. Display a coordinate grid before the snapshot arrives, with visible doors, quest targets and custom pins. Keep hidden locations hidden and restrict travel to discovered places.
 - Read weight, value and description from item cards. Exclude crafting component totals from inventory and include worn apparel in the equipment summary.

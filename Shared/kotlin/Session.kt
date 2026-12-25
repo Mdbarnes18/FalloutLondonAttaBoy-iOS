@@ -142,6 +142,7 @@ internal class Session(val device: Device, private val scope: CoroutineScope, st
     private val lock = Mutex()
     var db by mutableStateOf(PipboyDatabase())
         private set
+    @Volatile private var requestedMapRevision: Long? = null
     @Volatile private var epoch = 0
     @Volatile private var cacheGeneration = 0
     val live get() = !demo && link.host != null && source == "LIVE DATA" && active
@@ -178,6 +179,7 @@ internal class Session(val device: Device, private val scope: CoroutineScope, st
 
     fun stop() {
         epoch++
+        requestedMapRevision = null
         network?.close()
         network = null
     }
@@ -223,6 +225,7 @@ internal class Session(val device: Device, private val scope: CoroutineScope, st
                 withContext(ui) {
                     if (epoch != id) return@withContext
                     link = state
+                    requestedMapRevision = null
                     source = "STANDBY"
                     val reset = state.host != null || game.nodes > 0
                     lock.withLock {
@@ -248,8 +251,13 @@ internal class Session(val device: Device, private val scope: CoroutineScope, st
                     }
                 } else if (update is PipboyUpdate.Data || update is PipboyUpdate.LocalMap) {
                     val view = lock.withLock {
+                        // Type 4 doesn't identify its request. Ignore a late reply until
+                        // we've asked for the current area on this connection.
+                        if (update is PipboyUpdate.LocalMap && requestedMapRevision != data.mapRevision) return@run
+                        val previous = data.mapRevision
                         data.loggingEnabled = logging
                         data.apply(update)
+                        if (previous != data.mapRevision) lastSave = 0L
                         GameData.read(data)
                     }
                     if (view.roots.isEmpty()) return@run
@@ -259,10 +267,12 @@ internal class Session(val device: Device, private val scope: CoroutineScope, st
                         game = view
                         source = "LIVE DATA"
                         revision++
+                        if (view.map.phase != MapPhase.READY) return@withContext
                         medical.autoStimpakEnabled = automatic
                         medical.threshold = threshold
                         if (medical.shouldUse(view.player, view.stim != null)) view.stim?.let(::send)
                     }
+                    if (view.map.phase != MapPhase.READY) return@run
                     val now = System.nanoTime()
                     if (id == epoch && (lastSave == 0L || now - lastSave >= 10_000_000_000L)) {
                         lastSave = now
@@ -299,6 +309,16 @@ internal class Session(val device: Device, private val scope: CoroutineScope, st
                 if (demo) restart()
                 message = if (ok) "Removed saved snapshot" else "Could not remove snapshot"
             }
+        }
+    }
+
+    fun requestLocalMap(revision: Long, manualRequest: Boolean = false) {
+        if (!live || settings || tab != MainTab.MAP || game.map.phase != MapPhase.READY ||
+            db.mapRevision != revision || game.map.revision != revision) return
+        requestedMapRevision = revision
+        val id = epoch
+        network?.send(scope, 13, emptyList()) {
+            if (manualRequest && id == epoch && db.mapRevision == revision) message = it
         }
     }
 

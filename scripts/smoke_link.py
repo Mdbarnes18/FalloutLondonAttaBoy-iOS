@@ -1,8 +1,9 @@
-"""Exercise real discovery, reconnect and one UI-driven RPC inside a private CI display."""
+"""Exercise discovery, reconnect, radio, area changes and same-cell respawn inside a private CI display."""
 import base64
 import json
 import os
 from pathlib import Path
+import select
 import socket
 import struct
 import subprocess
@@ -35,6 +36,70 @@ def first_station_id():
     reference = SAMPLE[start-4:start]
     pos = SAMPLE.index(b'\x07' + reference + b'\x02\x00')
     return struct.unpack_from('<I', SAMPLE, pos + 7)[0]
+
+
+def check_map(client, stream, window):
+    def field(name):
+        return struct.unpack_from('<I', SAMPLE, SAMPLE.index(name.encode() + b'\0') - 4)[0]
+
+    def capture(name):
+        time.sleep(.7)
+        subprocess.run(['import','-window',window,SCREENS/(name+'.png')],check=True)
+
+    def request():
+        while True:
+            kind, body = read_frame(stream)
+            if kind == 0:
+                continue
+            assert kind == 5, kind
+            cmd = json.loads(body)
+            assert cmd['type'] == 13 and cmd['args'] == [], cmd
+            return cmd['id']
+
+    def quiet(duration):
+        end = time.monotonic() + duration
+        while time.monotonic() < end and select.select([client], [], [], max(0, end-time.monotonic()))[0]:
+            kind, body = read_frame(stream)
+            assert kind == 0, ('Unexpected request', kind, body)
+
+    # Synthetic tiles use the same frame as the demo grid, with different patterns.
+    def tile(index):
+        pixels = bytes(175 if (x + index*y) % 12 == 0 else 24 for y in range(60) for x in range(160))
+        return packet(4, struct.pack('<ii6f', 160, 60, 0, 600, 1600, 600, 0, 0) + pixels)
+
+    def flags(dead, loading):
+        return b''.join(struct.pack('<BI?', 0, n, v) for n,v in [(91001,dead),(91002,loading)])
+
+    # Only the first LOCAL selection is a click. Every subsequent request must be automatic.
+    click(window, 265, 728)
+    time.sleep(1)
+    click(window, 120, 195)
+    first = request()
+    client.sendall(tile(1))
+    capture('map-initial')
+
+    change = struct.pack('<BI', 6, field('CurrCell')) + b'Canal walkway\0'
+    client.sendall(packet(3, change) + tile(1))  # Old reply immediately after a zone change.
+    second = request()
+    assert first != second
+    client.sendall(tile(2))
+    capture('map-zone')
+    status = struct.pack('<BIH', 8, field('Status'), 2)
+    status += struct.pack('<I', 91001) + b'IsPlayerDead\0'
+    status += struct.pack('<I', 91002) + b'IsLoading\0\0\0'
+    client.sendall(packet(3, status + flags(True, False)) + tile(2))
+    capture('map-death')
+    quiet(.5)
+    client.sendall(packet(3, flags(False, True)))
+    quiet(.8)
+    client.sendall(packet(3, flags(False, False)))
+    third = request()  # Drop the first request to exercise the timed retry.
+    fourth = request()
+    assert third != fourth
+    client.sendall(tile(3))
+    capture('map-respawn')
+    quiet(4.1)
+    print('Local map auto-refresh passed for a new area, same-cell respawn and one dropped request.')
 
 
 def check(udp, tcp):
@@ -76,6 +141,7 @@ def check(udp, tcp):
             time.sleep(.5)
             assert (Path(os.environ['XDG_DATA_HOME'])/'fallout-companion/world-LONDON.json').is_file()
             print('AppImage discovered the simulated game, reconnected, saved a snapshot and sent the correct station ID.')
+            check_map(client, stream, window)
 
 
 if __name__ == '__main__':

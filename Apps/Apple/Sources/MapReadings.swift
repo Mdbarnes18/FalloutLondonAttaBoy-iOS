@@ -57,6 +57,8 @@ struct LiveMapLocation: Identifiable {
 struct MapReadings {
     var name = ""
     var cell = ""
+    var revision = 0
+    var phase = MapPhase.ready
     var worldPlayer: MapPlayer?
     var localPlayer: MapPlayer?
     var grid: LocalFrame?
@@ -126,8 +128,10 @@ struct MapReadings {
             var seen = Set<UInt32>()
             return list.filter { seen.insert($0.id).inserted }
         }
-        name = text(db.value(at: "playerinfo.playername"))
-        cell = text(db.value(at: "map.currcell"))
+        name = db.mapContext.character
+        cell = db.mapContext.cell
+        revision = db.mapRevision
+        phase = db.mapContext.phase
         worldPlayer = player("world")
         localPlayer = player("local")
         worldPins = layer(false)

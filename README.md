@@ -43,7 +43,7 @@ Keep the service on a trusted private network. It has no login or encryption. Do
 
 **Find Me** recenters the selected map on the character icon. The arrow shows the reported heading. Filled circles mark discovered locations, hollow circles mark visible locations and a check marks a cleared location. Diamonds show quest targets, dashed rings show the custom pin and rectangles mark visible doors. Select a marker in the list to distinguish overlapping targets. **Set Pin Here** sends a separate request to the game.
 
-The local view uses interior coordinates. It shows a grid if the game supplies bounds without a map image. **Request Local** refreshes the snapshot. The app can show a person targeted by a quest when the game supplies that objective. It has no general list of NPC positions.
+The local view uses interior coordinates. It shows a grid if the game supplies bounds without a map image. While **Local** is open, the app requests a fresh image when you change areas or respawn, including in the same room. Requests pause during death and loading. If the game misses the first request, it retries twice. **Request Local** also works manually. The app can show a person targeted by a quest when the game supplies that objective. It has no general list of NPC positions.
 
 A request can be rejected or ignored by a particular game runtime. Check the game for the outcome. Gameplay commands are disabled in offline mode.
 
